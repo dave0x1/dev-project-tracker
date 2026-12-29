@@ -12,7 +12,8 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | M2 Dashboard and effective status | **Complete** — 29 Dec 2026 (planned 3–4 Jan 2027) |
 | M3 Phases and project tasks | **Complete** — 29 Dec 2026 (planned 5–8 Jan 2027) |
 | M4 Quick-add and independent tasks | **Complete** — 29 Dec 2026 (planned 9–10 Jan 2027; working end-to-end slice reached) |
-| Current milestone | **M5 — Hardening** (next; planned 11–13 Jan 2027) |
+| M5 Hardening | **Complete** — 29 Dec 2026 (planned 11–13 Jan 2027) |
+| Current milestone | **M6 — Documentation and release** (next; planned 14–15 Jan 2027) |
 | Working end-to-end slice | Due **Sunday 10 Jan 2027** |
 | v1 release | Target **Friday 15 Jan 2027** |
 | Contingency | Weekend 16–17 Jan 2027 |
@@ -28,8 +29,8 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | M2 Dashboard | 29 Dec 2026 (planned 3–4 Jan 2027) | 4–6 h | **Complete** | Status counts, project cards, effective status, ordering, navigation |
 | M3 Phases and project tasks | 29 Dec 2026 (planned 5–8 Jan 2027) | 8–12 h | **Complete** | Phase/task CRUD, unphased tasks, cascades, progress |
 | M4 Quick-add and independent tasks | 29 Dec 2026 (planned 9–10 Jan 2027) | 4–6 h | **Complete** | Quick-add, Independent tasks panel; **working end-to-end slice** |
-| M5 Hardening | 11–13 Jan 2027 | 6–9 h | Next | Edge cases, tests, accessibility and UI polish |
-| M6 Docs and release | 14–15 Jan 2027 | 4–6 h | Planned | Screenshots, README final, fresh-clone check, `v1.0.0` |
+| M5 Hardening | 29 Dec 2026 (planned 11–13 Jan 2027) | 6–9 h | **Complete** | Edge cases, tests, accessibility and UI polish |
+| M6 Docs and release | 14–15 Jan 2027 | 4–6 h | Next | Screenshots, README final, fresh-clone check, `v1.0.0` |
 
 ## Documentation (complete — 29 Dec 2026)
 
@@ -96,16 +97,18 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 
 **Working slice gate (Sunday 10 Jan 2027):** the app runs locally and a user can create projects, see them on the dashboard, manage phases and project tasks, quick-add a task, manage independent tasks, and reload with data persisted. All tests pass. Remaining work is limited to hardening and release tasks in M5–M6. **Reached 29 December 2026.**
 
-## M5 — Hardening (11–13 Jan 2027 · 6–9 h)
+## M5 — Hardening (completed 29 Dec 2026 · planned 11–13 Jan 2027 · 6–9 h)
 
-- [ ] Walk through every requirement in [UX.md](UX.md), every rule in [DATA_MODEL.md](DATA_MODEL.md), and every acceptance criterion (AC-01 to AC-11) in [PROJECT.md](../PROJECT.md); fix gaps
-- [ ] Verify edge cases: Behind boundary and Paused/Done precedence; moving end date past/today/future; clearing dates; project change clearing phase; invalid phase/project combinations rejected by service; deleting phase/project with mixed task placements; independent tasks surviving project deletion; completed toggles; whitespace names/titles; blank quick-add; missing project route
-- [ ] UI pass: loading/disabled states, error messages preserving input, empty states, keyboard focus, labels, text-based status/priority, quick-add focus behavior, desktop layout sanity
-- [ ] Expand tests until all required rule coverage and cascade confirmations are proven; remove timing flakiness
-- [ ] Confirm no out-of-scope features or dependencies slipped in; bring all docs in sync
-- [ ] Update docs and tick this milestone
+- [x] Walk through every requirement in [UX.md](UX.md), every rule in [DATA_MODEL.md](DATA_MODEL.md), and every acceptance criterion (AC-01 to AC-11) in [PROJECT.md](../PROJECT.md); fix gaps
+- [x] Verify edge cases: Behind boundary and Paused/Done precedence; moving end date past/today/future; clearing dates; project change clearing phase; invalid phase/project combinations rejected by service; deleting phase/project with mixed task placements; independent tasks surviving project deletion; completed toggles; whitespace names/titles; blank quick-add; missing project route
+- [x] UI pass: loading/disabled states, error messages preserving input, empty states, keyboard focus, labels, text-based status/priority, quick-add focus behavior, desktop layout sanity
+- [x] Expand tests until all required rule coverage and cascade confirmations are proven; remove timing flakiness
+- [x] Confirm no out-of-scope features or dependencies slipped in; bring all docs in sync
+- [x] Update docs and tick this milestone
 
-**Exit criteria:** All acceptance criteria pass except those explicitly tied to release/documentation deliverables in M6; the browser walkthrough is clean.
+**Result:** The static audit against UX.md, DATA_MODEL.md, and AC-01–AC-11 found and fixed three service/UI gaps: updates now check record existence before input validation so stale edits consistently report not found, `ProjectService.ListAsync` orders projects case-insensitively by name then Id to match the quick-add and task-form lists, and a successful project-page task toggle clears any earlier stale-data warning. Tests grew to 144 passing with coverage for stale/invalid updates, delete-summary counts after moves and deletes, whitespace-only form fields, form-model placement/defaults, date/status transitions, empty-phase deletes, and case-insensitive project ordering. A fresh-database two-phase M5 browser walkthrough (status boundary/precedence/date moves, whitespace validation, stale flows, mixed-placement delete confirmations and cascades, missing route, completed toggles, keyboard focus/labels/layout, excluded controls, restart persistence) and the M4 walkthrough both passed with no browser errors. No out-of-scope features or dependencies were found.
+
+**Exit criteria:** All acceptance criteria pass except those explicitly tied to release/documentation deliverables in M6; the browser walkthrough is clean. **Met 29 December 2026.**
 
 ## M6 — Documentation and release (14–15 Jan 2027 · 4–6 h)
 

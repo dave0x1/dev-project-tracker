@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the planned technical design for Dev Project Tracker v1. It favors the simplest structure that keeps business rules testable and is approachable for a developer learning Blazor and EF Core.
+This document describes the technical design of Dev Project Tracker v1. It favors the simplest structure that keeps business rules testable and is approachable for a developer learning Blazor and EF Core.
 
 Related docs: [PROJECT.md](../PROJECT.md), [DATA_MODEL.md](DATA_MODEL.md), [UX.md](UX.md), [DECISIONS.md](DECISIONS.md).
 
@@ -57,7 +57,7 @@ Dependency direction is always inward: components depend on services; services d
 
 ## 5. Solution layout
 
-Milestones 0–4 created the solution, data layer, project/phase/task services, pure status/progress/dashboard helpers, project CRUD UI, the dashboard with quick-add, the Independent tasks panel and project cards, and the project page's phase and task sections. The layout now:
+Milestones 0–5 created the solution, data layer, project/phase/task services, pure status/progress/dashboard helpers, project CRUD UI, the dashboard with quick-add, the Independent tasks panel and project cards, the project page's phase and task sections, and hardened validation/stale-record behavior with form-model and service tests. The layout now:
 
 ```text
 .config/
@@ -126,6 +126,8 @@ src/
 tests/
   DevProjectTracker.Tests/
     DevProjectTracker.Tests.csproj
+    Components/
+      FormModelTests.cs             # defaults, validation, placement, edit copies
     Domain/
       ProjectDashboardTests.cs
       ProjectProgressTests.cs
@@ -138,7 +140,7 @@ tests/
       TestSupport.cs                # SQLite in-memory database + fake clock
 ```
 
-M5–M6 add no new product features or schema changes; they harden edge cases, expand tests and UI checks, finalize documentation and screenshots, and tag the release. Keep the layer boundaries when making fixes.
+M5 hardened edge cases, expanded tests and UI checks, and fixed stale-update precedence and list ordering; M6 finalizes documentation and screenshots and tags the release. Neither milestone adds product features or schema changes. Keep the layer boundaries when making fixes.
 
 - One route/page per screen: dashboard and project page. Task create/edit and project create/edit can be inline forms, expandable panels, or simple dedicated views; no separate Tasks page exists.
 - Shared components keep task rows, badges, forms, and confirmation consistent across screens; `QuickAddForm` and `IndependentTasksPanel` reuse `TaskRow`, `TaskForm`, and `DeleteConfirmation`.

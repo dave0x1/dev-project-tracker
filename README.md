@@ -2,7 +2,7 @@
 
 **A local, single-user dashboard for organizing development projects and the ad-hoc tasks around them — built end to end in C#.**
 
-> **Project status:** Milestones 0–4 are complete, so the working end-to-end slice is in place. The dashboard has effective-status counts, quick-add task capture, the Independent tasks panel, and ordered project cards with dates and progress; each project page has phases, unphased tasks, shared task forms, per-list completed toggles, and accurate delete confirmations. Milestone 5 hardens edge cases and Milestone 6 adds final documentation, screenshots, and the `v1.0.0` release. See the [Roadmap](docs/ROADMAP.md).
+> **Project status:** Milestones 0–5 are complete, so the app is feature-complete and hardened. The dashboard has effective-status counts, quick-add task capture, the Independent tasks panel, and ordered project cards with dates and progress; each project page has phases, unphased tasks, shared task forms, per-list completed toggles, and accurate delete confirmations. Milestone 6 adds final documentation, screenshots, fresh-clone verification, and the `v1.0.0` release. See the [Roadmap](docs/ROADMAP.md).
 
 **Repository:** <https://github.com/dave0x1/dev-project-tracker>
 
@@ -45,7 +45,7 @@ Screenshots will be added in Milestone 6 once the dashboard and project pages ar
 
 ## Getting started
 
-The app runs locally with SQLite persistence. The working end-to-end slice is complete: project, phase, and task management, the status dashboard, quick-add, and the Independent tasks panel all work against the local database. Remaining milestones harden edge cases and finalize release documentation.
+The app runs locally with SQLite persistence. All v1 features are implemented and hardened: project, phase, and task management, the status dashboard, quick-add, and the Independent tasks panel all work against the local database. Milestone 6 finalizes documentation, screenshots, and the release.
 
 ### Prerequisites
 
@@ -94,7 +94,7 @@ EF Core migrations use the `dotnet-ef` 10.0.16 tool pinned in `.config/dotnet-to
 
 ## Repository layout
 
-Milestones 0–4 created the solution, web and test projects, local tool manifest, domain entities and rule helpers, database context and migration, project/phase/task services and summary queries, project CRUD pages, the status dashboard with quick-add, the Independent tasks panel and project cards, and the project page's phase and unphased task sections with shared task forms and rows. See the current tree in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout).
+Milestones 0–5 created the solution, web and test projects, local tool manifest, domain entities and rule helpers, database context and migration, project/phase/task services and summary queries, project CRUD pages, the status dashboard with quick-add, the Independent tasks panel and project cards, and the project page's phase and unphased task sections with shared task forms and rows. See the current tree in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout).
 
 ```text
 .
