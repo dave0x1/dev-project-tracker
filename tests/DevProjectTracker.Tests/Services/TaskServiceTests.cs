@@ -347,10 +347,72 @@ public sealed class TaskServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateAsync_NormalizesWhitespaceNotesToNull()
+    {
+        var task = await _service.CreateAsync(new TaskInput("Task", "Some notes"));
+
+        var updated = await _service.UpdateAsync(task.Id, new TaskInput("Task", "   "));
+
+        Assert.Null(updated.Notes);
+        var loaded = await _service.GetByIdAsync(task.Id);
+        Assert.NotNull(loaded);
+        Assert.Null(loaded.Notes);
+    }
+
+    [Fact]
     public async Task UpdateAsync_WhenTaskDoesNotExist_ThrowsNotFound()
     {
         await Assert.ThrowsAsync<ServiceNotFoundException>(
             () => _service.UpdateAsync(999, new TaskInput("Missing task")));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenTaskDoesNotExistAndInputIsInvalid_ThrowsNotFound()
+    {
+        await Assert.ThrowsAsync<ServiceNotFoundException>(
+            () => _service.UpdateAsync(999, new TaskInput("   ")));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WithMissingPhase_ThrowsAndLeavesTaskUnchanged()
+    {
+        var project = await _projectService.CreateAsync(new ProjectInput("Tracker"));
+        var task = await _service.CreateAsync(new TaskInput("Original", "Keep me"));
+
+        var exception = await Assert.ThrowsAsync<ServiceValidationException>(
+            () => _service.UpdateAsync(task.Id, new TaskInput(
+                "Changed",
+                ProjectId: project.Id,
+                PhaseId: 999)));
+
+        Assert.Contains(exception.Errors, error => error.Contains("phase", StringComparison.OrdinalIgnoreCase));
+        var loaded = await _service.GetByIdAsync(task.Id);
+        Assert.NotNull(loaded);
+        Assert.Equal("Original", loaded.Title);
+        Assert.Equal("Keep me", loaded.Notes);
+        Assert.Null(loaded.ProjectId);
+        Assert.Null(loaded.PhaseId);
+        Assert.Equal(InitialTime, loaded.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenPhaseWasDeletedCascadingTask_ThrowsNotFound()
+    {
+        var project = await _projectService.CreateAsync(new ProjectInput("Tracker"));
+        var phase = await _phaseService.CreateAsync(project.Id, new PhaseInput("Build"));
+        var task = await _service.CreateAsync(new TaskInput(
+            "Phased task",
+            ProjectId: project.Id,
+            PhaseId: phase.Id));
+
+        await _phaseService.DeleteAsync(phase.Id);
+
+        await Assert.ThrowsAsync<ServiceNotFoundException>(
+            () => _service.UpdateAsync(task.Id, new TaskInput(
+                "Stale edit",
+                ProjectId: project.Id,
+                PhaseId: phase.Id)));
+        await AssertNoTasksAsync();
     }
 
     [Fact]

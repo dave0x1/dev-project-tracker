@@ -83,6 +83,16 @@ public sealed class PhaseServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateAsync_WhenProjectDoesNotExistAndNameIsBlank_ThrowsNotFound()
+    {
+        await Assert.ThrowsAsync<ServiceNotFoundException>(
+            () => _service.CreateAsync(999, new PhaseInput("   ")));
+
+        await using var db = _database.CreateContext();
+        Assert.Equal(0, await db.Phases.CountAsync());
+    }
+
+    [Fact]
     public async Task ListByProjectAsync_ReturnsOnlyProjectPhasesInCreationOrderThenId()
     {
         var project = await _projectService.CreateAsync(new ProjectInput("Tracker"));
@@ -164,6 +174,13 @@ public sealed class PhaseServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateAsync_WhenPhaseDoesNotExistAndNameIsBlank_ThrowsNotFound()
+    {
+        await Assert.ThrowsAsync<ServiceNotFoundException>(
+            () => _service.UpdateAsync(999, new PhaseInput("   ")));
+    }
+
+    [Fact]
     public async Task GetDeleteSummaryAsync_ReturnsPhaseNameAndOnlyItsTaskCount()
     {
         var graph = await SeedGraphAsync();
@@ -216,6 +233,65 @@ public sealed class PhaseServiceTests : IDisposable
     public async Task DeleteAsync_WhenPhaseDoesNotExist_ThrowsNotFound()
     {
         await Assert.ThrowsAsync<ServiceNotFoundException>(() => _service.DeleteAsync(999));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_EmptyPhaseRemovesOnlyThatPhase()
+    {
+        var graph = await SeedGraphAsync();
+
+        await _service.DeleteAsync(graph.PhaseEmptyId);
+
+        await using var db = _database.CreateContext();
+        Assert.False(await db.Phases.AnyAsync(phase => phase.Id == graph.PhaseEmptyId));
+        Assert.Equal(7, await db.Tasks.CountAsync());
+        Assert.True(await db.Phases.AnyAsync(phase => phase.Id == graph.PhaseA1Id));
+        Assert.True(await db.Phases.AnyAsync(phase => phase.Id == graph.PhaseA2Id));
+        Assert.True(await db.Phases.AnyAsync(phase => phase.Id == graph.PhaseB1Id));
+        Assert.True(await db.Projects.AnyAsync(project => project.Id == graph.ProjectAId));
+    }
+
+    [Fact]
+    public async Task GetDeleteSummaryAsync_ReflectsTaskMovesInAndOutAtConfirmationTime()
+    {
+        var taskService = new TaskService(_database.Factory, _timeProvider);
+        var project = await _projectService.CreateAsync(new ProjectInput("Tracker"));
+        var phase = await _service.CreateAsync(project.Id, new PhaseInput("Build"));
+        await taskService.CreateAsync(new TaskInput(
+            "Stays in phase",
+            ProjectId: project.Id,
+            PhaseId: phase.Id));
+        var unphased = await taskService.CreateAsync(new TaskInput(
+            "Starts unphased",
+            ProjectId: project.Id));
+        var eligibleToMove = await taskService.CreateAsync(new TaskInput(
+            "Move out",
+            ProjectId: project.Id,
+            PhaseId: phase.Id));
+
+        var before = await _service.GetDeleteSummaryAsync(phase.Id);
+        Assert.NotNull(before);
+        Assert.Equal(2, before.TaskCount);
+
+        // Moving a task to the unphased section lowers the phase confirmation count.
+        await taskService.UpdateAsync(eligibleToMove.Id, new TaskInput(
+            "Move out",
+            ProjectId: project.Id,
+            PhaseId: null));
+
+        var afterMoveOut = await _service.GetDeleteSummaryAsync(phase.Id);
+        Assert.NotNull(afterMoveOut);
+        Assert.Equal(1, afterMoveOut.TaskCount);
+
+        // Moving a task into the phase raises it again, while unphased tasks stay uncounted.
+        await taskService.UpdateAsync(unphased.Id, new TaskInput(
+            "Starts unphased",
+            ProjectId: project.Id,
+            PhaseId: phase.Id));
+
+        var afterMoveIn = await _service.GetDeleteSummaryAsync(phase.Id);
+        Assert.NotNull(afterMoveIn);
+        Assert.Equal(2, afterMoveIn.TaskCount);
     }
 
     [Fact]

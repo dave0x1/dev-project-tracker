@@ -236,6 +236,82 @@ public sealed class ProjectServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateAsync_WhenProjectDoesNotExistAndInputIsInvalid_ThrowsNotFound()
+    {
+        await Assert.ThrowsAsync<ServiceNotFoundException>(
+            () => _service.UpdateAsync(999, new ProjectInput("   ")));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_DateAndStatusChangesDriveEffectiveStatusThroughCalculator()
+    {
+        var today = new DateOnly(2026, 12, 29);
+        var project = await _service.CreateAsync(new ProjectInput(
+            "Tracker",
+            Status: ProjectStatus.Ongoing,
+            StartDate: today.AddDays(-5),
+            ProposedEndDate: today.AddDays(-1)));
+
+        async Task<EffectiveProjectStatus> UpdateAndGetEffectiveStatusAsync(ProjectInput input)
+        {
+            _timeProvider.UtcNow = _timeProvider.UtcNow.AddMinutes(1);
+            await _service.UpdateAsync(project.Id, input);
+            var loaded = await _service.GetByIdAsync(project.Id);
+            Assert.NotNull(loaded);
+            return ProjectStatusCalculator.GetEffectiveStatus(loaded, today);
+        }
+
+        var loaded = await _service.GetByIdAsync(project.Id);
+        Assert.NotNull(loaded);
+        Assert.Equal(EffectiveProjectStatus.Behind, ProjectStatusCalculator.GetEffectiveStatus(loaded, today));
+
+        // Moving the end date from yesterday to today removes Behind; extending it keeps it removed.
+        Assert.Equal(
+            EffectiveProjectStatus.Ongoing,
+            await UpdateAndGetEffectiveStatusAsync(new ProjectInput(
+                "Tracker", Status: ProjectStatus.Ongoing, StartDate: today.AddDays(-5), ProposedEndDate: today)));
+        Assert.Equal(
+            EffectiveProjectStatus.Ongoing,
+            await UpdateAndGetEffectiveStatusAsync(new ProjectInput(
+                "Tracker", Status: ProjectStatus.Ongoing, StartDate: today.AddDays(-5), ProposedEndDate: today.AddDays(1))));
+
+        // Paused and Done take precedence over a past end date; clearing the start date works.
+        Assert.Equal(
+            EffectiveProjectStatus.Paused,
+            await UpdateAndGetEffectiveStatusAsync(new ProjectInput(
+                "Tracker", Status: ProjectStatus.Paused, StartDate: null, ProposedEndDate: today.AddDays(-1))));
+        var paused = await _service.GetByIdAsync(project.Id);
+        Assert.NotNull(paused);
+        Assert.Null(paused.StartDate);
+
+        Assert.Equal(
+            EffectiveProjectStatus.Done,
+            await UpdateAndGetEffectiveStatusAsync(new ProjectInput(
+                "Tracker", Status: ProjectStatus.Done, StartDate: null, ProposedEndDate: today.AddDays(-1))));
+
+        // Returning to Not started with the past end date brings Behind back.
+        Assert.Equal(
+            EffectiveProjectStatus.Behind,
+            await UpdateAndGetEffectiveStatusAsync(new ProjectInput(
+                "Tracker", Status: ProjectStatus.NotStarted, StartDate: null, ProposedEndDate: today.AddDays(-1))));
+
+        // Clearing the end date removes Behind and never brings it back on its own.
+        Assert.Equal(
+            EffectiveProjectStatus.Ongoing,
+            await UpdateAndGetEffectiveStatusAsync(new ProjectInput(
+                "Tracker", Status: ProjectStatus.Ongoing, StartDate: null, ProposedEndDate: null)));
+        var cleared = await _service.GetByIdAsync(project.Id);
+        Assert.NotNull(cleared);
+        Assert.Null(cleared.StartDate);
+        Assert.Null(cleared.ProposedEndDate);
+
+        Assert.Equal(
+            EffectiveProjectStatus.Behind,
+            await UpdateAndGetEffectiveStatusAsync(new ProjectInput(
+                "Tracker", Status: ProjectStatus.NotStarted, StartDate: null, ProposedEndDate: today.AddDays(-1))));
+    }
+
+    [Fact]
     public async Task GetByIdAsync_WhenProjectDoesNotExist_ReturnsNull()
     {
         Assert.Null(await _service.GetByIdAsync(999));
@@ -251,6 +327,21 @@ public sealed class ProjectServiceTests : IDisposable
         var projects = await _service.ListAsync();
 
         Assert.Equal(new[] { "Alpha", "Beta", "Gamma" }, projects.Select(project => project.Name));
+    }
+
+    [Fact]
+    public async Task ListAsync_OrdersNamesCaseInsensitivelyThenById()
+    {
+        var lowerBeta = await _service.CreateAsync(new ProjectInput("beta"));
+        var upperAlpha = await _service.CreateAsync(new ProjectInput("Alpha"));
+        var lowerAlpha = await _service.CreateAsync(new ProjectInput("alpha"));
+        var gamma = await _service.CreateAsync(new ProjectInput("Gamma"));
+
+        var projects = await _service.ListAsync();
+
+        Assert.Equal(
+            new[] { upperAlpha.Id, lowerAlpha.Id, lowerBeta.Id, gamma.Id },
+            projects.Select(project => project.Id));
     }
 
     [Fact]
@@ -371,6 +462,59 @@ public sealed class ProjectServiceTests : IDisposable
         Assert.False(independentTasks[1].IsDone);
 
         Assert.Null(await _service.GetDeleteSummaryAsync(projectId));
+    }
+
+    [Fact]
+    public async Task GetDeleteSummaryAsync_ReflectsMovesAndDeletesAtConfirmationTime()
+    {
+        var phaseService = new PhaseService(_database.Factory, _timeProvider);
+        var taskService = new TaskService(_database.Factory, _timeProvider);
+        var projectA = await _service.CreateAsync(new ProjectInput("Project A"));
+        var projectB = await _service.CreateAsync(new ProjectInput("Project B"));
+        var phaseA = await phaseService.CreateAsync(projectA.Id, new PhaseInput("Build"));
+        var phasedTask = await taskService.CreateAsync(new TaskInput(
+            "Phased task",
+            ProjectId: projectA.Id,
+            PhaseId: phaseA.Id));
+        await taskService.CreateAsync(new TaskInput("Unphased task", ProjectId: projectA.Id));
+        await taskService.CreateAsync(new TaskInput("Independent task"));
+
+        var before = await _service.GetDeleteSummaryAsync(projectA.Id);
+        Assert.NotNull(before);
+        Assert.Equal(1, before.PhaseCount);
+        Assert.Equal(2, before.TaskCount);
+
+        // Moving a project task to another project updates both projects' confirmation counts.
+        await taskService.UpdateAsync(phasedTask.Id, new TaskInput(
+            "Phased task",
+            ProjectId: projectB.Id));
+        var afterMove = await _service.GetDeleteSummaryAsync(projectA.Id);
+        Assert.NotNull(afterMove);
+        Assert.Equal(1, afterMove.PhaseCount);
+        Assert.Equal(1, afterMove.TaskCount);
+
+        var movedToB = await _service.GetDeleteSummaryAsync(projectB.Id);
+        Assert.NotNull(movedToB);
+        Assert.Equal(0, movedToB.PhaseCount);
+        Assert.Equal(1, movedToB.TaskCount);
+
+        // Deleting the empty phase and remaining task lowers project A's counts; the independent
+        // task never appears in any project's confirmation.
+        await phaseService.DeleteAsync(phaseA.Id);
+        var afterPhaseDelete = await _service.GetDeleteSummaryAsync(projectA.Id);
+        Assert.NotNull(afterPhaseDelete);
+        Assert.Equal(0, afterPhaseDelete.PhaseCount);
+        Assert.Equal(1, afterPhaseDelete.TaskCount);
+
+        var unphased = Assert.Single(await taskService.ListByProjectAsync(projectA.Id));
+        await taskService.DeleteAsync(unphased.Id);
+        var afterTaskDelete = await _service.GetDeleteSummaryAsync(projectA.Id);
+        Assert.NotNull(afterTaskDelete);
+        Assert.Equal(0, afterTaskDelete.PhaseCount);
+        Assert.Equal(0, afterTaskDelete.TaskCount);
+
+        var independent = Assert.Single(await taskService.ListIndependentAsync());
+        Assert.Equal("Independent task", independent.Title);
     }
 
     [Fact]
