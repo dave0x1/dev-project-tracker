@@ -47,8 +47,6 @@ public sealed class PhaseService(
         PhaseInput input,
         CancellationToken cancellationToken = default)
     {
-        var name = ValidateAndNormalize(input);
-
         await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var projectExists = await db.Projects
             .AsNoTracking()
@@ -58,6 +56,10 @@ public sealed class PhaseService(
         {
             throw new ServiceNotFoundException(ProjectNotFoundMessage);
         }
+
+        // Check the target project before input validation so a stale create form reports the
+        // missing project and the caller can close it and reload.
+        var name = ValidateAndNormalize(input);
 
         var now = timeProvider.GetUtcNow();
         var phase = new Phase
@@ -79,8 +81,6 @@ public sealed class PhaseService(
         PhaseInput input,
         CancellationToken cancellationToken = default)
     {
-        var name = ValidateAndNormalize(input);
-
         await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var phase = await db.Phases.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 
@@ -88,6 +88,10 @@ public sealed class PhaseService(
         {
             throw new ServiceNotFoundException(PhaseNotFoundMessage);
         }
+
+        // Check existence before input validation so a stale update always reports the missing
+        // record and callers can close/reload stale forms.
+        var name = ValidateAndNormalize(input);
 
         phase.Name = name;
         phase.UpdatedAt = timeProvider.GetUtcNow();

@@ -15,11 +15,16 @@ public sealed class ProjectService(
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        return await db.Projects
+        var projects = await db.Projects
             .AsNoTracking()
-            .OrderBy(project => project.Name)
-            .ThenBy(project => project.Id)
             .ToListAsync(cancellationToken);
+
+        // Match the dashboard's case-insensitive name ordering (SQLite's default text order is
+        // case-sensitive) with Id as a deterministic tie-breaker.
+        return projects
+            .OrderBy(project => project.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(project => project.Id)
+            .ToList();
     }
 
     public async Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
@@ -105,8 +110,6 @@ public sealed class ProjectService(
         ProjectInput input,
         CancellationToken cancellationToken = default)
     {
-        var validInput = ValidateAndNormalize(input);
-
         await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var project = await db.Projects.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 
@@ -114,6 +117,10 @@ public sealed class ProjectService(
         {
             throw new ServiceNotFoundException(ProjectNotFoundMessage);
         }
+
+        // Check existence before input validation so a stale update always reports the missing
+        // record and callers can close/reload stale forms.
+        var validInput = ValidateAndNormalize(input);
 
         project.Name = validInput.Name;
         project.Description = validInput.Description;

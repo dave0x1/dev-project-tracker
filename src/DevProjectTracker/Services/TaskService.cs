@@ -89,13 +89,16 @@ public sealed class TaskService(
         CancellationToken cancellationToken = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var validInput = await ValidateAndNormalizeAsync(db, input, cancellationToken);
         var task = await db.Tasks.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 
         if (task is null)
         {
             throw new ServiceNotFoundException(TaskNotFoundMessage);
         }
+
+        // Check existence before input validation so a stale update (including a task removed by
+        // a phase/project cascade) reports the missing task instead of a validation error.
+        var validInput = await ValidateAndNormalizeAsync(db, input, cancellationToken);
 
         task.Title = validInput.Title;
         task.Notes = validInput.Notes;
