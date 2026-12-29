@@ -2,13 +2,14 @@
 
 **A local, single-user dashboard for organizing development projects and the ad-hoc tasks around them — built end to end in C#.**
 
-> **Project status:** Milestones 0–5 are complete, so the app is feature-complete and hardened. The dashboard has effective-status counts, quick-add task capture, the Independent tasks panel, and ordered project cards with dates and progress; each project page has phases, unphased tasks, shared task forms, per-list completed toggles, and accurate delete confirmations. Milestone 6 adds final documentation, screenshots, fresh-clone verification, and the `v1.0.0` release. See the [Roadmap](docs/ROADMAP.md).
+> **Project status:** **v1.0.0 — released 29 December 2026.** All milestones are complete. The app covers project, phase, and task management, effective-status counts and ordered project cards on the dashboard, quick-add task capture, the Independent tasks panel, and accurate delete confirmations and cascades. See the [Roadmap](docs/ROADMAP.md) for the release checklist and post-v1 backlog.
 
-**Repository:** <https://github.com/dave0x1/dev-project-tracker>
+**Repository:** <https://github.com/dave0x1/dev-project-tracker>  
+**Release:** [v1.0.0](https://github.com/dave0x1/dev-project-tracker/releases/tag/v1.0.0)
 
 ## Why this exists
 
-Development projects are easy to start and hard to keep visible. This tool is meant to answer three questions in one place:
+Development projects are easy to start and hard to keep visible. This tool answers three questions in one place:
 
 - What projects am I working on, and which ones need attention?
 - Where is each project up to?
@@ -16,42 +17,55 @@ Development projects are easy to start and hard to keep visible. This tool is me
 
 It is also a learning project: a hands-on way to learn C#/.NET and Blazor, and to publish something real on GitHub.
 
-## What v1 will do
+## Features
 
-- **Projects** — create, edit, and delete projects with a description, status, start date, and optional proposed end date.
-- **Phases** — group a project's work into non-sequential phases.
-- **Tasks** — create, edit, complete, and delete tasks with optional notes, due date, and priority. Tasks can belong to a phase, belong directly to a project, or stand alone.
-- **Dashboard** — see projects and their status at a glance, with counts by status and progress for each project.
-- **Automatic "Behind" status** — a project that is not Done or Paused becomes Behind when its proposed end date has passed.
-- **Quick-add** — capture a task from the dashboard with just a title.
-- **Independent tasks** — track small tasks that do not belong to any project.
-- **Local storage** — everything is saved in a SQLite database on your machine.
+- **Projects** — create, edit, and delete projects with a description, manual status (Not started, Ongoing, Paused, Done), start date, and optional proposed end date.
+- **Automatic Behind status** — a Not started or Ongoing project becomes **Behind** when its proposed end date has passed. Paused and Done projects never turn Behind, and a project with no end date never turns Behind. Behind is derived, never stored or selectable.
+- **Dashboard** — five effective-status count tiles (Behind, Ongoing, Not started, Paused, Done), a quick-add form, the Independent tasks panel, and clickable project cards ordered by status, proposed end date, then name. Each card shows description, status badge, dates, and progress.
+- **Phases** — group a project's work into non-sequential phases shown in creation order.
+- **Tasks** — create, edit, complete, and delete tasks with optional notes, due date, and priority. Tasks can belong to a phase, belong directly to a project (unphased), or stand alone as independent tasks.
+- **Quick-add** — capture a task from the dashboard with just a title and Enter; optionally choose a project and one of its phases. Success resets the form and returns focus to the title.
+- **Independent tasks panel** — manage project-less tasks on the dashboard, including immediate done toggling, a **Show completed** toggle, editing, and confirmed deletes.
+- **Progress** — every project shows completed ÷ all project-owned tasks (phased and unphased); independent tasks are excluded. Zero tasks shows “No tasks yet.”
+- **Safe deletes** — task, phase, and project deletes require confirmation and show the affected task/phase counts. Deleting a phase removes its tasks only; deleting a project removes its phases and owned tasks while independent tasks and other projects remain untouched.
+- **Local persistence** — everything is saved in a SQLite database on your machine; no accounts, telemetry, or external services.
 
-The full scope and acceptance criteria are in [PROJECT.md](PROJECT.md).
+The full v1 scope and acceptance criteria are in [PROJECT.md](PROJECT.md), with screen behavior in [docs/UX.md](docs/UX.md) and rules in [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
 
 ## Screenshots
 
-Screenshots will be added in Milestone 6 once the dashboard and project pages are complete.
+### Dashboard
+
+Status counts, quick-add, independent tasks, and ordered project cards with progress:
+
+![Dev Project Tracker dashboard with status tiles, quick-add form, independent tasks, and project cards](docs/screenshots/dashboard.png)
+
+### Project page
+
+Project header with dates and progress, followed by phases and unphased tasks:
+
+![Dev Project Tracker project page showing an Ongoing project with phases and unphased tasks](docs/screenshots/project-page.png)
 
 ## Tech stack
 
 | Concern | Choice |
 |---|---|
 | Language / runtime | C# on .NET 10 LTS |
-| UI | Blazor Web App with Interactive Server rendering, Bootstrap styling |
-| Data | EF Core + SQLite with migrations |
-| Tests | xUnit — pure rule tests plus SQLite-backed service tests |
-| Hosting | Local only — runs with `dotnet run`, viewed in a browser at localhost |
+| UI | Blazor Web App with Interactive Server rendering, Bootstrap styling, minimal custom CSS |
+| Data | EF Core 10 + SQLite with committed migrations |
+| Tests | xUnit — pure domain tests, SQLite-backed service tests, and form-model tests |
+| Hosting | Local only — runs with `dotnet run`, viewed in a desktop browser at localhost |
+| Tools | `dotnet-ef` 10.0.16 pinned as a local tool in `.config/dotnet-tools.json` |
+
+The architecture is deliberately small: Blazor components call services, services enforce validation and business rules, and EF Core persists to SQLite through short-lived contexts. There is no separate API project, JavaScript framework, or npm build.
 
 ## Getting started
-
-The app runs locally with SQLite persistence. All v1 features are implemented and hardened: project, phase, and task management, the status dashboard, quick-add, and the Independent tasks panel all work against the local database. Milestone 6 finalizes documentation, screenshots, and the release.
 
 ### Prerequisites
 
 - .NET 10 SDK (verified with 10.0.116)
 - Git
-- A modern browser
+- A modern desktop browser
 - Linux or WSL for development
 
 ### Clone and run locally
@@ -69,16 +83,76 @@ The SQLite database is created automatically at `src/DevProjectTracker/App_Data/
 
 ### Build and test
 
+From the repository root:
+
 ```bash
 dotnet build DevProjectTracker.sln
 dotnet test DevProjectTracker.sln
 ```
 
-The test suite covers pure domain rules (effective status truth table and boundary, progress bounds and zero-task handling, dashboard ordering and counts) plus SQLite-backed service tests for project, phase, and task CRUD, validation, task placement invariants and project-change resets, quick-add placement defaults, completion toggling and task-list ordering (including independent tasks), progress updates through task mutations, summary/progress queries, delete confirmation counts, cascade deletion, and the local-date helper.
+The test suite has 144 passing tests covering:
+
+- **Domain rules:** effective status truth table and boundary (including end date today vs. tomorrow, Paused/Done precedence, and no end date), progress bounds and zero-task handling, dashboard card ordering and status counts.
+- **Services (SQLite-backed):** project, phase, and task CRUD and validation; date rules; whitespace trimming and normalization; task placement invariants and project-change phase resets; quick-add defaults; independent tasks and task-list ordering; done toggling; progress updates through task mutations; summary/progress inclusion and exclusion; delete confirmation counts; cascade behavior; stale-record updates; case-insensitive project ordering; and the local-date helper.
+- **Form models:** defaults, edit copies, date-range validation, whitespace-only required fields, and task placement validation.
 
 ### Development tools
 
-EF Core migrations use the `dotnet-ef` 10.0.16 tool pinned in `.config/dotnet-tools.json`. After cloning, restore it with `dotnet tool restore`; no global install is needed.
+EF Core migrations use the `dotnet-ef` 10.0.16 tool pinned in `.config/dotnet-tools.json`. After cloning, restore it with:
+
+```bash
+dotnet tool restore
+```
+
+No global tool install is needed. Add a migration after a model change with:
+
+```bash
+dotnet ef migrations add <MigrationName> --project src/DevProjectTracker --output-dir Data/Migrations
+```
+
+## Project structure
+
+```text
+.
+├── .config/
+│   └── dotnet-tools.json              # dotnet-ef 10.0.16 local tool
+├── docs/
+│   ├── screenshots/                   # README screenshots
+│   ├── ARCHITECTURE.md                # technical design and responsibilities
+│   ├── DATA_MODEL.md                  # entities, rules, validation, cascades, ordering
+│   ├── DECISIONS.md                   # architecture/decision log
+│   ├── ROADMAP.md                     # milestones, release checklist, post-v1 backlog
+│   └── UX.md                          # screen-by-screen behavior
+├── src/
+│   └── DevProjectTracker/
+│       ├── Components/
+│       │   ├── Layout/                # MainLayout, NavMenu, ReconnectModal
+│       │   ├── Pages/                 # Dashboard (/), ProjectPage (/projects/{id}), Error, NotFound
+│       │   ├── Phases/                # PhaseForm + PhaseFormModel
+│       │   ├── Projects/              # ProjectCard, ProjectForm(+Model), badge/progress displays
+│       │   ├── Shared/                # DeleteConfirmation, DateDisplay
+│       │   └── Tasks/                 # QuickAddForm, IndependentTasksPanel, TaskForm(+Model), TaskRow
+│       ├── Data/                      # AppDbContext + committed migrations
+│       ├── Domain/                    # entities, enums, status/progress/dashboard rules
+│       ├── Services/                  # ProjectService, PhaseService, TaskService + models
+│       ├── wwwroot/                   # Bootstrap assets, app.css, favicon
+│       ├── App_Data/                  # runtime SQLite database (gitignored)
+│       ├── Program.cs                 # DI, database path, startup migrations
+│       └── DevProjectTracker.csproj
+├── tests/
+│   └── DevProjectTracker.Tests/
+│       ├── Components/                # form-model tests
+│       ├── Domain/                    # pure rule tests
+│       └── Services/                  # SQLite-backed service tests + test support
+├── DevProjectTracker.sln
+├── README.md
+├── PROJECT.md
+├── AGENTS.md
+├── LICENSE
+└── .gitignore
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full layout and layer responsibilities.
 
 ## Documentation
 
@@ -89,41 +163,14 @@ EF Core migrations use the `dotnet-ef` 10.0.16 tool pinned in `.config/dotnet-to
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Technical design, layers, and solution layout |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Entities, relationships, validation, deletion, and derived rules |
 | [docs/UX.md](docs/UX.md) | Screen-by-screen behavior and interaction details |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones, estimates, release checklist, and post-v1 ideas |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones, actual completion dates, release checklist, and post-v1 ideas |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Why the key product and technical choices were made |
-
-## Repository layout
-
-Milestones 0–5 created the solution, web and test projects, local tool manifest, domain entities and rule helpers, database context and migration, project/phase/task services and summary queries, project CRUD pages, the status dashboard with quick-add, the Independent tasks panel and project cards, and the project page's phase and unphased task sections with shared task forms and rows. See the current tree in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout).
-
-```text
-.
-├── .config/
-│   └── dotnet-tools.json
-├── docs/
-├── src/
-│   └── DevProjectTracker/
-│       ├── Components/
-│       ├── Data/
-│       ├── Domain/
-│       └── Services/
-├── tests/
-│   └── DevProjectTracker.Tests/
-│       ├── Domain/
-│       └── Services/
-├── DevProjectTracker.sln
-├── README.md
-├── PROJECT.md
-├── AGENTS.md
-├── LICENSE
-└── .gitignore
-```
 
 ## Scope at a glance
 
-**In v1:** projects, phases, and tasks; dashboard with status counts and project cards; automatic Behind status; quick-add; independent tasks; SQLite persistence; tests; public repository with README and screenshots.
+**In v1:** projects, phases, and tasks; dashboard with status counts and project cards; automatic Behind status; quick-add; independent tasks; SQLite persistence; automated tests; public repository with README and screenshots.
 
-**Not in v1:** accounts or multi-user support, cloud sync or hosting, Git integration, search/filtering, drag-and-drop reordering, charts, reminders, task-overdue highlighting, import/export, and mobile support. See [PROJECT.md](PROJECT.md#out-of-scope-for-v1) for the full list.
+**Not in v1:** accounts or multi-user support, cloud sync or hosting, Git integration, search/filtering, sort controls, drag-and-drop reordering, charts, reminders, task-overdue highlighting, import/export, and mobile support. See [PROJECT.md](PROJECT.md#out-of-scope-for-v1) and the post-v1 backlog in [docs/ROADMAP.md](docs/ROADMAP.md#post-v1-backlog).
 
 ## License
 
