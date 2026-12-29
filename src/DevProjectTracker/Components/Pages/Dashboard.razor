@@ -1,0 +1,92 @@
+@page "/"
+@inject ProjectService ProjectService
+
+<PageTitle>Dev Project Tracker</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">Dev Project Tracker</h1>
+        <p class="text-body-secondary mb-0">Projects and the tasks around them.</p>
+    </div>
+    <button type="button" class="btn btn-primary" @onclick="OpenCreateForm">New project</button>
+</div>
+
+@if (_showCreateForm)
+{
+    <div class="card mb-4">
+        <div class="card-body">
+            <ProjectForm OnSaved="HandleProjectCreatedAsync" OnCancel="CloseCreateForm" />
+        </div>
+    </div>
+}
+
+@if (_loading)
+{
+    <p role="status">Loading projects...</p>
+}
+else if (_projects.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-body-secondary">
+            No projects yet. Create your first project to get started.
+        </div>
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var project in _projects)
+        {
+            <a class="list-group-item list-group-item-action" href="@($"/projects/{project.Id}")">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <div class="fw-semibold">@project.Name</div>
+                        @if (!string.IsNullOrWhiteSpace(project.Description))
+                        {
+                            <div class="text-body-secondary small project-description">@project.Description</div>
+                        }
+                    </div>
+                    <span class="badge text-bg-light border">@project.Status.ToDisplayLabel()</span>
+                </div>
+                <div class="text-body-secondary small mt-2">
+                    Start: @(project.StartDate is { } startDate ? DateDisplay.Format(startDate) : "No start date")
+                    <span aria-hidden="true">·</span>
+                    Proposed end: @(project.ProposedEndDate is { } proposedEndDate ? DateDisplay.Format(proposedEndDate) : "No end date")
+                </div>
+            </a>
+        }
+    </div>
+}
+
+@code {
+    private IReadOnlyList<Project> _projects = [];
+    private bool _loading = true;
+    private bool _showCreateForm;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProjectsAsync();
+        _loading = false;
+    }
+
+    private async Task LoadProjectsAsync()
+    {
+        _projects = await ProjectService.ListAsync();
+    }
+
+    private void OpenCreateForm()
+    {
+        _showCreateForm = true;
+    }
+
+    private void CloseCreateForm()
+    {
+        _showCreateForm = false;
+    }
+
+    private async Task HandleProjectCreatedAsync(Project project)
+    {
+        _showCreateForm = false;
+        await LoadProjectsAsync();
+    }
+}

@@ -1,0 +1,136 @@
+@inject ProjectService ProjectService
+@inject TimeProvider TimeProvider
+
+<h2 class="h5 mb-3">@(IsEdit ? "Edit project" : "New project")</h2>
+
+<EditForm Model="Model" FormName="project-form" OnValidSubmit="SaveAsync">
+    <DataAnnotationsValidator />
+
+    @if (_errorMessages.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            <ul class="mb-0">
+                @foreach (var error in _errorMessages)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="mb-3">
+        <label class="form-label" for="project-name">Name</label>
+        <InputText id="project-name" class="form-control" @bind-Value="Model.Name" />
+        <ValidationMessage For="() => Model.Name" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" for="project-description">Description</label>
+        <InputTextArea id="project-description" class="form-control" rows="3" @bind-Value="Model.Description" />
+        <ValidationMessage For="() => Model.Description" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" for="project-status">Status</label>
+        <InputSelect id="project-status" class="form-select" @bind-Value="Model.Status">
+            @foreach (var status in Enum.GetValues<ProjectStatus>())
+            {
+                <option value="@status">@status.ToDisplayLabel()</option>
+            }
+        </InputSelect>
+        <ValidationMessage For="() => Model.Status" />
+    </div>
+
+    <div class="row g-3 mb-2">
+        <div class="col-md-6">
+            <label class="form-label" for="project-start-date">Start date</label>
+            <InputDate id="project-start-date" class="form-control" @bind-Value="Model.StartDate" />
+            <ValidationMessage For="() => Model.StartDate" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="project-proposed-end-date">Proposed end date</label>
+            <InputDate id="project-proposed-end-date" class="form-control" @bind-Value="Model.ProposedEndDate" />
+            <ValidationMessage For="() => Model.ProposedEndDate" />
+        </div>
+    </div>
+
+    <p class="form-text mt-0 mb-3">
+        Dates are optional. When both are set, the proposed end date must be on or after the start date.
+        Behind is calculated from the proposed end date and cannot be selected here.
+    </p>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" disabled="@_saving">
+            @(_saving ? "Saving..." : "Save")
+        </button>
+        <button type="button" class="btn btn-outline-secondary" disabled="@_saving" @onclick="OnCancel">
+            Cancel
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public Project? Project { get; set; }
+
+    [Parameter]
+    public EventCallback<Project> OnSaved { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnNotFound { get; set; }
+
+    private ProjectFormModel Model { get; set; } = new();
+
+    private readonly List<string> _errorMessages = new();
+
+    private bool _saving;
+
+    private bool IsEdit => Project is not null;
+
+    protected override void OnInitialized()
+    {
+        Model = Project is null
+            ? ProjectFormModel.ForCreate(TimeProvider.GetLocalToday())
+            : ProjectFormModel.ForEdit(Project);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        _errorMessages.Clear();
+        Project? savedProject = null;
+
+        try
+        {
+            var input = Model.ToInput();
+            savedProject = Project is null
+                ? await ProjectService.CreateAsync(input)
+                : await ProjectService.UpdateAsync(Project.Id, input);
+        }
+        catch (ServiceValidationException ex)
+        {
+            _errorMessages.AddRange(ex.Errors);
+        }
+        catch (ServiceNotFoundException ex)
+        {
+            await OnNotFound.InvokeAsync(ex.Message);
+        }
+        finally
+        {
+            _saving = false;
+        }
+
+        if (savedProject is not null)
+        {
+            await OnSaved.InvokeAsync(savedProject);
+        }
+    }
+}

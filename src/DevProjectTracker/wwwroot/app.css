@@ -20,6 +20,10 @@ a, .btn-link {
     padding-top: 1.1rem;
 }
 
+.project-description {
+    white-space: pre-line;
+}
+
 h1:focus {
     outline: none;
 }

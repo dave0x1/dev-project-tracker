@@ -1,0 +1,210 @@
+@page "/projects/{ProjectId:int}"
+@inject ProjectService ProjectService
+@inject NavigationManager NavigationManager
+
+<PageTitle>@(_project?.Name ?? "Project") · Dev Project Tracker</PageTitle>
+
+@if (_loading)
+{
+    <p role="status">Loading project...</p>
+}
+else if (_project is null)
+{
+    <div class="card">
+        <div class="card-body">
+            <h1 class="h3 mb-2">Project not found</h1>
+            @if (!string.IsNullOrWhiteSpace(_pageMessage))
+            {
+                <div class="alert alert-warning" role="alert">@_pageMessage</div>
+            }
+            <p class="text-body-secondary">The project you are looking for does not exist or may have been deleted.</p>
+            <a href="/">Back to dashboard</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <a href="/">&larr; Back to dashboard</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_pageMessage))
+    {
+        <div class="alert alert-warning" role="alert">@_pageMessage</div>
+    }
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="mb-1">@_project.Name</h1>
+            @if (!string.IsNullOrWhiteSpace(_project.Description))
+            {
+                <p class="text-body-secondary mb-0 project-description">@_project.Description</p>
+            }
+        </div>
+
+        @if (!_editing && !_confirmingDelete)
+        {
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-primary" @onclick="StartEdit">Edit project</button>
+                <button type="button" class="btn btn-outline-danger" @onclick="StartDeleteAsync">Delete project</button>
+            </div>
+        }
+    </div>
+
+    @if (_editing)
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <ProjectForm Project="@_project"
+                             OnSaved="HandleProjectSaved"
+                             OnCancel="CancelEdit"
+                             OnNotFound="HandleProjectMissingAsync" />
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (_confirmingDelete && _deleteSummary is not null)
+        {
+            <DeleteConfirmation Message="@BuildDeleteMessage(_deleteSummary)"
+                                IsBusy="@_deleting"
+                                OnConfirm="ConfirmDeleteAsync"
+                                OnCancel="CancelDelete" />
+        }
+
+        <div class="card">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Status</dt>
+                    <dd class="col-sm-9">@_project.Status.ToDisplayLabel()</dd>
+
+                    <dt class="col-sm-3">Start date</dt>
+                    <dd class="col-sm-9">
+                        @(_project.StartDate is { } startDate ? DateDisplay.Format(startDate) : "No start date")
+                    </dd>
+
+                    <dt class="col-sm-3">Proposed end date</dt>
+                    <dd class="col-sm-9">
+                        @(_project.ProposedEndDate is { } proposedEndDate ? DateDisplay.Format(proposedEndDate) : "No end date")
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter]
+    public int ProjectId { get; set; }
+
+    private Project? _project;
+    private bool _loading = true;
+    private bool _editing;
+    private bool _confirmingDelete;
+    private ProjectDeleteSummary? _deleteSummary;
+    private bool _deleting;
+    private string? _pageMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _project = null;
+        _editing = false;
+        _confirmingDelete = false;
+        _deleteSummary = null;
+        _pageMessage = null;
+
+        await LoadProjectAsync();
+        _loading = false;
+    }
+
+    private async Task LoadProjectAsync()
+    {
+        _project = await ProjectService.GetByIdAsync(ProjectId);
+    }
+
+    private void StartEdit()
+    {
+        _confirmingDelete = false;
+        _deleteSummary = null;
+        _pageMessage = null;
+        _editing = true;
+    }
+
+    private void CancelEdit()
+    {
+        _editing = false;
+    }
+
+    private void HandleProjectSaved(Project project)
+    {
+        _project = project;
+        _pageMessage = null;
+        _editing = false;
+    }
+
+    private async Task HandleProjectMissingAsync(string message)
+    {
+        _editing = false;
+        await LoadProjectAsync();
+        _pageMessage = message;
+    }
+
+    private async Task StartDeleteAsync()
+    {
+        _pageMessage = null;
+        _deleteSummary = await ProjectService.GetDeleteSummaryAsync(ProjectId);
+
+        if (_deleteSummary is null)
+        {
+            await HandleProjectMissingAsync("Project was not found. It may have already been deleted.");
+            return;
+        }
+
+        _confirmingDelete = true;
+    }
+
+    private void CancelDelete()
+    {
+        _confirmingDelete = false;
+        _deleteSummary = null;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_deleting)
+        {
+            return;
+        }
+
+        _deleting = true;
+
+        try
+        {
+            await ProjectService.DeleteAsync(ProjectId);
+            NavigationManager.NavigateTo("/");
+        }
+        catch (ServiceNotFoundException ex)
+        {
+            _confirmingDelete = false;
+            _deleteSummary = null;
+            await LoadProjectAsync();
+            _pageMessage = ex.Message;
+        }
+        finally
+        {
+            _deleting = false;
+        }
+    }
+
+    private static string BuildDeleteMessage(ProjectDeleteSummary summary)
+    {
+        return $"Delete project \u201c{summary.Name}\u201d? This will also delete " +
+               $"{FormatCount(summary.PhaseCount, "phase")} and {FormatCount(summary.TaskCount, "task")}.";
+    }
+
+    private static string FormatCount(int count, string singularName)
+    {
+        return count == 1 ? $"1 {singularName}" : $"{count} {singularName}s";
+    }
+}
