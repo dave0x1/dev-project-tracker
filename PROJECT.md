@@ -1,6 +1,6 @@
 # PROJECT.md — Dev Project Tracker
 
-> **Status:** Scope locked. Documentation, Milestone 0 setup, Milestone 1 project foundation, Milestone 2 dashboard and effective status, Milestone 3 phases and project tasks, Milestone 4 quick-add and independent tasks, and Milestone 5 hardening are complete (29 December 2026; full browser walkthrough clean); next is Milestone 6 — Documentation and release.
+> **Status:** Scope locked. Documentation and Milestones 0–6 are complete; **v1.0.0 was released on 29 December 2026** (tag `v1.0.0`, public repository, MIT license). All acceptance criteria and release checklist items are satisfied; see [docs/ROADMAP.md](docs/ROADMAP.md) for results and the post-v1 backlog.
 >
 > This document is the source of truth for **what** v1 includes. Detailed behavior lives in [docs/UX.md](docs/UX.md) and [docs/DATA_MODEL.md](docs/DATA_MODEL.md). Technical design lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -135,7 +135,7 @@ Full checklist and estimates are in [docs/ROADMAP.md](docs/ROADMAP.md).
 | M3 Phases and project tasks | 29 Dec 2026 (complete; planned 5–8 Jan 2027) | Phase CRUD, task CRUD, unphased section, cascade confirmations, progress |
 | M4 Quick-add and independent tasks | 29 Dec 2026 (complete; planned 9–10 Jan 2027) | Quick-add and independent tasks panel; working end-to-end slice |
 | M5 Hardening | 29 Dec 2026 (complete; planned 11–13 Jan 2027) | Edge cases, tests, UI polish, full browser walkthrough |
-| M6 Docs and release | 14–15 Jan 2027 | Screenshots, README final, fresh-clone check, tag and release |
+| M6 Docs and release | 29 Dec 2026 (complete; planned 14–15 Jan 2027) | Screenshots, README final, fresh-clone check, tag and release |
 
 ## 9. Risks and mitigations
 

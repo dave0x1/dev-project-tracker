@@ -57,7 +57,7 @@ Dependency direction is always inward: components depend on services; services d
 
 ## 5. Solution layout
 
-Milestones 0–5 created the solution, data layer, project/phase/task services, pure status/progress/dashboard helpers, project CRUD UI, the dashboard with quick-add, the Independent tasks panel and project cards, the project page's phase and task sections, and hardened validation/stale-record behavior with form-model and service tests. The layout now:
+Milestones 0–6 delivered the solution, data layer, project/phase/task services, pure status/progress/dashboard helpers, project CRUD UI, the dashboard with quick-add, the Independent tasks panel and project cards, the project page's phase and task sections, hardened validation/stale-record behavior with form-model and service tests, final README/screenshots, and the `v1.0.0` release. The v1 layout:
 
 ```text
 .config/
@@ -140,7 +140,7 @@ tests/
       TestSupport.cs                # SQLite in-memory database + fake clock
 ```
 
-M5 hardened edge cases, expanded tests and UI checks, and fixed stale-update precedence and list ordering; M6 finalizes documentation and screenshots and tags the release. Neither milestone adds product features or schema changes. Keep the layer boundaries when making fixes.
+M5 hardened edge cases, expanded tests and UI checks, and fixed stale-update precedence and list ordering; M6 finalized documentation and screenshots, verified a fresh clone, and tagged `v1.0.0`. Neither milestone changed scope, product features, schema, or dependencies. Keep the layer boundaries when making fixes.
 
 - One route/page per screen: dashboard and project page. Task create/edit and project create/edit can be inline forms, expandable panels, or simple dedicated views; no separate Tasks page exists.
 - Shared components keep task rows, badges, forms, and confirmation consistent across screens; `QuickAddForm` and `IndependentTasksPanel` reuse `TaskRow`, `TaskForm`, and `DeleteConfirmation`.

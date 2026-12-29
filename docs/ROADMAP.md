@@ -13,9 +13,10 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | M3 Phases and project tasks | **Complete** — 29 Dec 2026 (planned 5–8 Jan 2027) |
 | M4 Quick-add and independent tasks | **Complete** — 29 Dec 2026 (planned 9–10 Jan 2027; working end-to-end slice reached) |
 | M5 Hardening | **Complete** — 29 Dec 2026 (planned 11–13 Jan 2027) |
-| Current milestone | **M6 — Documentation and release** (next; planned 14–15 Jan 2027) |
-| Working end-to-end slice | Due **Sunday 10 Jan 2027** |
-| v1 release | Target **Friday 15 Jan 2027** |
+| M6 Documentation and release | **Complete** — 29 Dec 2026 (planned 14–15 Jan 2027) |
+| Current milestone | **v1 complete** — `v1.0.0` tagged and pushed 29 Dec 2026 |
+| Working end-to-end slice | Reached **29 Dec 2026** (due Sunday 10 Jan 2027) |
+| v1 release | Released **29 Dec 2026** as `v1.0.0` (target Friday 15 Jan 2027) |
 | Contingency | Weekend 16–17 Jan 2027 |
 | Effort budget | 2–3 h/day; ~34–51 h available; ~33–49 h estimated |
 
@@ -30,7 +31,7 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | M3 Phases and project tasks | 29 Dec 2026 (planned 5–8 Jan 2027) | 8–12 h | **Complete** | Phase/task CRUD, unphased tasks, cascades, progress |
 | M4 Quick-add and independent tasks | 29 Dec 2026 (planned 9–10 Jan 2027) | 4–6 h | **Complete** | Quick-add, Independent tasks panel; **working end-to-end slice** |
 | M5 Hardening | 29 Dec 2026 (planned 11–13 Jan 2027) | 6–9 h | **Complete** | Edge cases, tests, accessibility and UI polish |
-| M6 Docs and release | 14–15 Jan 2027 | 4–6 h | Next | Screenshots, README final, fresh-clone check, `v1.0.0` |
+| M6 Docs and release | 29 Dec 2026 (planned 14–15 Jan 2027) | 4–6 h | **Complete** | Screenshots, README final, fresh-clone check, `v1.0.0` |
 
 ## Documentation (complete — 29 Dec 2026)
 
@@ -110,27 +111,31 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 
 **Exit criteria:** All acceptance criteria pass except those explicitly tied to release/documentation deliverables in M6; the browser walkthrough is clean. **Met 29 December 2026.**
 
-## M6 — Documentation and release (14–15 Jan 2027 · 4–6 h)
+## M6 — Documentation and release (completed 29 Dec 2026 · planned 14–15 Jan 2027 · 4–6 h)
 
-- [ ] Finalize README: current status, feature list, actual prerequisites/setup/run/test commands, screenshots of dashboard and project page, tech stack, project structure, docs links, license
-- [ ] Fresh-clone verification: clone into a new temporary directory, follow README only, build, test, run, and create sample data; fix any missing step
-- [ ] Confirm `.gitignore` keeps `bin/`, `obj/`, `App_Data/`, and database files out; review `git status` and committed files
-- [ ] Run `dotnet test` from a clean state and perform a final browser smoke test
-- [ ] Tag `v1.0.0`, push commits and tag, confirm repository is public, license is present, and documentation links work
-- [ ] Update this roadmap with actual completion dates and mark v1 complete
+- [x] Finalize README: current status, feature list, actual prerequisites/setup/run/test commands, screenshots of dashboard and project page, tech stack, project structure, docs links, license
+- [x] Fresh-clone verification: clone into a new temporary directory, follow README only, build, test, run, and create sample data; fix any missing step
+- [x] Confirm `.gitignore` keeps `bin/`, `obj/`, `App_Data/`, and database files out; review `git status` and committed files
+- [x] Run `dotnet test` from a clean state and perform a final browser smoke test
+- [x] Tag `v1.0.0`, push commits and tag, confirm repository is public, license is present, and documentation links work
+- [x] Update this roadmap with actual completion dates and mark v1 complete
 
-**Exit criteria:** Every acceptance criterion and release checklist item is satisfied.
+**Result:** README covers the released feature set, prerequisites, verified commands, dashboard and project-page screenshots, tech stack, structure, docs index, and MIT license. The screenshots in `docs/screenshots/` were captured from the running app with representative sample data. A fresh clone of the public repository into a temporary directory followed the README only: `dotnet restore`, `dotnet build`, `dotnet test` (144 passing), `dotnet tool restore`, and `dotnet run --project src/DevProjectTracker` all succeeded; sample projects, phases, tasks, quick-add, and an independent task were created through the browser, survived an app restart, and left `git status` clean with `bin/`, `obj/`, and `App_Data/` ignored. Clean-state build/test and the final fresh-database browser walkthrough passed with no browser errors. `v1.0.0` was tagged and pushed to the public repository with the MIT license, and all documentation links were checked.
+
+**Exit criteria:** Every acceptance criterion and release checklist item is satisfied. **Met 29 December 2026.**
 
 ## Release checklist
 
-- [ ] AC-01 through AC-11 verified and checked
-- [ ] `dotnet build` succeeds with no errors; `dotnet test` passes
-- [ ] Manual browser walkthrough complete against a freshly created database
-- [ ] README accurate, with screenshots, run/test commands, and docs index
-- [ ] Fresh clone verified using only the README
-- [ ] MIT `LICENSE` present; repo is public; `v1.0.0` tag pushed
-- [ ] No secrets, database files, `App_Data/`, `bin/`, or `obj/` tracked
-- [ ] Roadmap/status updated; decision log current
+- [x] AC-01 through AC-11 verified and checked
+- [x] `dotnet build` succeeds with no errors; `dotnet test` passes
+- [x] Manual browser walkthrough complete against a freshly created database
+- [x] README accurate, with screenshots, run/test commands, and docs index
+- [x] Fresh clone verified using only the README
+- [x] MIT `LICENSE` present; repo is public; `v1.0.0` tag pushed
+- [x] No secrets, database files, `App_Data/`, `bin/`, or `obj/` tracked
+- [x] Roadmap/status updated; decision log current
+
+**Release:** `v1.0.0` — 29 December 2026. Public repository: <https://github.com/dave0x1/dev-project-tracker>.
 
 ## Schedule notes and contingency
 
