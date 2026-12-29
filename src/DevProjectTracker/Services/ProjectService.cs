@@ -31,6 +31,52 @@ public sealed class ProjectService(
             .FirstOrDefaultAsync(project => project.Id == id, cancellationToken);
     }
 
+    /// <summary>
+    /// Returns every project with its task progress counts. Only tasks owned by the project are counted;
+    /// independent tasks are excluded.
+    /// </summary>
+    public async Task<IReadOnlyList<ProjectSummary>> ListSummariesAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var rows = await db.Projects
+            .AsNoTracking()
+            .Select(project => new
+            {
+                Project = project,
+                CompletedTaskCount = project.Tasks.Count(task => task.IsDone),
+                TotalTaskCount = project.Tasks.Count
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .Select(row => new ProjectSummary(row.Project, row.CompletedTaskCount, row.TotalTaskCount))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Returns a project with its task progress counts, or null when the project does not exist.
+    /// </summary>
+    public async Task<ProjectSummary?> GetSummaryAsync(int id, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var row = await db.Projects
+            .AsNoTracking()
+            .Where(project => project.Id == id)
+            .Select(project => new
+            {
+                Project = project,
+                CompletedTaskCount = project.Tasks.Count(task => task.IsDone),
+                TotalTaskCount = project.Tasks.Count
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return row is null
+            ? null
+            : new ProjectSummary(row.Project, row.CompletedTaskCount, row.TotalTaskCount);
+    }
+
     public async Task<Project> CreateAsync(ProjectInput input, CancellationToken cancellationToken = default)
     {
         var validInput = ValidateAndNormalize(input);
