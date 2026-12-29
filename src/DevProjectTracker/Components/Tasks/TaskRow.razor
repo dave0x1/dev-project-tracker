@@ -1,0 +1,69 @@
+<li class="list-group-item d-flex flex-wrap align-items-center gap-2 task-row" data-task-id="@TaskItem.Id">
+    <div class="form-check mb-0">
+        <input class="form-check-input"
+               type="checkbox"
+               id="@CheckboxId"
+               checked="@_isDone"
+               disabled="@IsBusy"
+               @onchange="HandleToggleChanged" />
+        <label class="visually-hidden" for="@CheckboxId">@CheckboxLabel</label>
+    </div>
+
+    <span class="task-title flex-grow-1 @(_isDone ? "task-done" : null)">@TaskItem.Title</span>
+
+    @if (TaskItem.Priority != TaskPriority.None)
+    {
+        <span class="badge text-bg-light border text-dark" data-priority="@TaskItem.Priority">@TaskItem.Priority.ToDisplayLabel()</span>
+    }
+
+    @if (TaskItem.DueDate is { } dueDate)
+    {
+        <span class="small text-body-secondary text-nowrap">Due @DateDisplay.Format(dueDate)</span>
+    }
+
+    <div class="d-flex gap-2 ms-auto">
+        <button type="button" class="btn btn-sm btn-outline-primary" disabled="@IsBusy" @onclick="OnEdit">Edit</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" disabled="@IsBusy" @onclick="OnDelete">Delete</button>
+    </div>
+</li>
+
+@code {
+    [Parameter, EditorRequired]
+    public TaskItem TaskItem { get; set; } = default!;
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OnToggleChanged { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    private bool _isDone;
+
+    private string CheckboxId => $"task-done-{TaskItem.Id}";
+
+    private string CheckboxLabel => _isDone
+        ? $"Mark {TaskItem.Title} as not done"
+        : $"Mark {TaskItem.Title} as done";
+
+    protected override void OnParametersSet()
+    {
+        if (!IsBusy)
+        {
+            _isDone = TaskItem.IsDone;
+        }
+    }
+
+    private async Task HandleToggleChanged(ChangeEventArgs args)
+    {
+        var isDone = (bool)(args.Value ?? false);
+        _isDone = isDone;
+        StateHasChanged();
+        await OnToggleChanged.InvokeAsync(isDone);
+    }
+}

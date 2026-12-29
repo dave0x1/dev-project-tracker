@@ -1,0 +1,101 @@
+@inject PhaseService PhaseService
+
+<h3 class="h5 mb-3">@(IsEdit ? "Edit phase" : "New phase")</h3>
+
+<EditForm Model="Model" FormName="phase-form" OnValidSubmit="SaveAsync">
+    <DataAnnotationsValidator />
+
+    @if (_errorMessages.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            <ul class="mb-0">
+                @foreach (var error in _errorMessages)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="mb-3">
+        <label class="form-label" for="phase-name">Name</label>
+        <InputText id="phase-name" class="form-control" @bind-Value="Model.Name" />
+        <ValidationMessage For="() => Model.Name" />
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" disabled="@_saving">
+            @(_saving ? "Saving..." : "Save")
+        </button>
+        <button type="button" class="btn btn-outline-secondary" disabled="@_saving" @onclick="OnCancel">
+            Cancel
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public int ProjectId { get; set; }
+
+    [Parameter]
+    public Phase? Phase { get; set; }
+
+    [Parameter]
+    public EventCallback<Phase> OnSaved { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnNotFound { get; set; }
+
+    private PhaseFormModel Model { get; set; } = new();
+
+    private readonly List<string> _errorMessages = new();
+
+    private bool _saving;
+
+    private bool IsEdit => Phase is not null;
+
+    protected override void OnInitialized()
+    {
+        Model = Phase is null ? new PhaseFormModel() : PhaseFormModel.ForEdit(Phase);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        _errorMessages.Clear();
+        Phase? savedPhase = null;
+
+        try
+        {
+            var input = Model.ToInput();
+            savedPhase = Phase is null
+                ? await PhaseService.CreateAsync(ProjectId, input)
+                : await PhaseService.UpdateAsync(Phase.Id, input);
+        }
+        catch (ServiceValidationException ex)
+        {
+            _errorMessages.AddRange(ex.Errors);
+        }
+        catch (ServiceNotFoundException ex)
+        {
+            await OnNotFound.InvokeAsync(ex.Message);
+        }
+        finally
+        {
+            _saving = false;
+        }
+
+        if (savedPhase is not null)
+        {
+            await OnSaved.InvokeAsync(savedPhase);
+        }
+    }
+}

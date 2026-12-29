@@ -38,6 +38,11 @@ a, .btn-link {
     outline-offset: 2px;
 }
 
+.task-done {
+    text-decoration: line-through;
+    color: var(--bs-secondary-color);
+}
+
 h1:focus {
     outline: none;
 }

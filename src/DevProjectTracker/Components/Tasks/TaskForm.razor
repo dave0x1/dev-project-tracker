@@ -1,0 +1,228 @@
+@inject ProjectService ProjectService
+@inject PhaseService PhaseService
+@inject TaskService TaskService
+
+@if (_loading)
+{
+    <p class="text-body-secondary mb-0" role="status">Loading task form...</p>
+}
+else
+{
+    <h4 class="h6 mb-3">@(IsEdit ? "Edit task" : "New task")</h4>
+
+    <EditForm Model="Model" FormName="task-form" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+
+        @if (_errorMessages.Count > 0)
+        {
+            <div class="alert alert-danger" role="alert">
+                <ul class="mb-0">
+                    @foreach (var error in _errorMessages)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <div class="mb-3">
+            <label class="form-label" for="task-title">Title</label>
+            <InputText id="task-title" class="form-control" @bind-Value="Model.Title" />
+            <ValidationMessage For="() => Model.Title" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="task-notes">Notes</label>
+            <InputTextArea id="task-notes" class="form-control" rows="3" @bind-Value="Model.Notes" />
+            <ValidationMessage For="() => Model.Notes" />
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label" for="task-project">Project</label>
+                <InputSelect id="task-project"
+                             class="form-select"
+                             TValue="int?"
+                             Value="Model.ProjectId"
+                             ValueChanged="HandleProjectChangedAsync"
+                             ValueExpression="() => Model.ProjectId">
+                    <option value="">No project</option>
+                    @foreach (var project in _projects)
+                    {
+                        <option value="@project.Id">@project.Name</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => Model.ProjectId" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="task-phase">Phase</label>
+                <InputSelect id="task-phase"
+                             class="form-select"
+                             TValue="int?"
+                             @bind-Value="Model.PhaseId"
+                             disabled="@(Model.ProjectId is null)">
+                    <option value="">No phase</option>
+                    @foreach (var phase in _phases)
+                    {
+                        <option value="@phase.Id">@phase.Name</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => Model.PhaseId" />
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label" for="task-due-date">Due date</label>
+                <InputDate id="task-due-date" class="form-control" @bind-Value="Model.DueDate" />
+                <ValidationMessage For="() => Model.DueDate" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="task-priority">Priority</label>
+                <InputSelect id="task-priority" class="form-select" @bind-Value="Model.Priority">
+                    @foreach (var priority in Enum.GetValues<TaskPriority>())
+                    {
+                        <option value="@priority">@priority.ToDisplayLabel()</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => Model.Priority" />
+            </div>
+        </div>
+
+        <div class="form-check mb-3">
+            <InputCheckbox id="task-done" class="form-check-input" @bind-Value="Model.IsDone" />
+            <label class="form-check-label" for="task-done">Done</label>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary" disabled="@_saving">
+                @(_saving ? "Saving..." : "Save")
+            </button>
+            <button type="button" class="btn btn-outline-secondary" disabled="@_saving" @onclick="OnCancel">
+                Cancel
+            </button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public TaskItem? TaskItem { get; set; }
+
+    [Parameter]
+    public int? InitialProjectId { get; set; }
+
+    [Parameter]
+    public int? InitialPhaseId { get; set; }
+
+    [Parameter]
+    public EventCallback<TaskItem> OnSaved { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnNotFound { get; set; }
+
+    private TaskFormModel Model { get; set; } = new();
+
+    private IReadOnlyList<Project> _projects = [];
+
+    private IReadOnlyList<Phase> _phases = [];
+
+    private readonly List<string> _errorMessages = new();
+
+    private bool _loading = true;
+
+    private bool _saving;
+
+    private bool _hasLoaded;
+
+    private int? _loadedTaskId;
+
+    private int? _loadedInitialProjectId;
+
+    private int? _loadedInitialPhaseId;
+
+    private bool IsEdit => TaskItem is not null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The parent can switch this component from one task (or add context) to another without
+        // destroying it, so reload the form whenever the task or initial placement changes.
+        if (_hasLoaded
+            && _loadedTaskId == TaskItem?.Id
+            && _loadedInitialProjectId == InitialProjectId
+            && _loadedInitialPhaseId == InitialPhaseId)
+        {
+            return;
+        }
+
+        _hasLoaded = true;
+        _loadedTaskId = TaskItem?.Id;
+        _loadedInitialProjectId = InitialProjectId;
+        _loadedInitialPhaseId = InitialPhaseId;
+        _loading = true;
+        _errorMessages.Clear();
+
+        Model = TaskItem is null
+            ? TaskFormModel.ForCreate(InitialProjectId, InitialPhaseId)
+            : TaskFormModel.ForEdit(TaskItem);
+
+        _projects = await ProjectService.ListAsync();
+        await LoadPhasesAsync(Model.ProjectId);
+        _loading = false;
+    }
+
+    private async Task HandleProjectChangedAsync(int? projectId)
+    {
+        Model.ProjectId = projectId;
+        Model.PhaseId = null;
+        _errorMessages.Clear();
+        await LoadPhasesAsync(projectId);
+    }
+
+    private async Task LoadPhasesAsync(int? projectId)
+    {
+        _phases = projectId is int id
+            ? await PhaseService.ListByProjectAsync(id)
+            : [];
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        _errorMessages.Clear();
+        TaskItem? savedTask = null;
+
+        try
+        {
+            var input = Model.ToInput();
+            savedTask = TaskItem is null
+                ? await TaskService.CreateAsync(input)
+                : await TaskService.UpdateAsync(TaskItem.Id, input);
+        }
+        catch (ServiceValidationException ex)
+        {
+            _errorMessages.AddRange(ex.Errors);
+        }
+        catch (ServiceNotFoundException ex)
+        {
+            await OnNotFound.InvokeAsync(ex.Message);
+        }
+        finally
+        {
+            _saving = false;
+        }
+
+        if (savedTask is not null)
+        {
+            await OnSaved.InvokeAsync(savedTask);
+        }
+    }
+}

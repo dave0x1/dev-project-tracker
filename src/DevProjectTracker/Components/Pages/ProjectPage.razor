@@ -1,5 +1,7 @@
 @page "/projects/{ProjectId:int}"
 @inject ProjectService ProjectService
+@inject PhaseService PhaseService
+@inject TaskService TaskService
 @inject TimeProvider TimeProvider
 @inject NavigationManager NavigationManager
 
@@ -103,6 +105,210 @@ else
                 </dl>
             </div>
         </div>
+
+        @if (!string.IsNullOrWhiteSpace(_sectionMessage))
+        {
+            <div class="alert alert-warning mt-3 mb-0" role="alert">@_sectionMessage</div>
+        }
+
+        <section class="mt-4" aria-labelledby="phases-heading">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 id="phases-heading" class="h4 mb-0">Phases</h2>
+                <button type="button" class="btn btn-outline-primary" @onclick="StartAddPhase">Add phase</button>
+            </div>
+
+            @if (_addingPhase)
+            {
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <PhaseForm ProjectId="@ProjectId"
+                                   OnSaved="HandlePhaseSavedAsync"
+                                   OnCancel="CancelPhaseForm"
+                                   OnNotFound="HandlePhaseFormMissingAsync" />
+                    </div>
+                </div>
+            }
+
+            @if (_phases.Count == 0)
+            {
+                @if (!_addingPhase)
+                {
+                    <p class="text-body-secondary">No phases yet.</p>
+                }
+            }
+            else
+            {
+                @foreach (var phase in _phases)
+                {
+                    var phaseTasks = TasksForPhase(phase.Id);
+                    var visiblePhaseTasks = VisibleTasks(phaseTasks, IsPhaseShowingCompleted(phase.Id));
+
+                    <section @key="phase.Id"
+                             class="card mb-3 phase-section"
+                             data-phase-id="@phase.Id"
+                             aria-labelledby="@($"phase-{phase.Id}-heading")">
+                        <div class="card-body">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                <h3 id="@($"phase-{phase.Id}-heading")" class="h5 mb-0">@phase.Name</h3>
+                                <div class="d-flex flex-wrap gap-2 phase-actions">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => StartAddTask(phase.Id)">
+                                        Add task
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => StartEditPhase(phase)">
+                                        Edit
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => StartDeletePhaseAsync(phase)">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+
+                            @if (_editingPhaseId == phase.Id)
+                            {
+                                <div class="border rounded p-3 mb-3 bg-light">
+                                    <PhaseForm ProjectId="@ProjectId"
+                                               Phase="@phase"
+                                               OnSaved="HandlePhaseSavedAsync"
+                                               OnCancel="CancelPhaseForm"
+                                               OnNotFound="HandlePhaseFormMissingAsync" />
+                                </div>
+                            }
+
+                            @if (_confirmingPhaseDeleteId == phase.Id && _phaseDeleteSummary is not null)
+                            {
+                                <DeleteConfirmation Message="@BuildPhaseDeleteMessage(_phaseDeleteSummary)"
+                                                    IsBusy="@_deletingPhase"
+                                                    OnConfirm="ConfirmPhaseDeleteAsync"
+                                                    OnCancel="CancelPhaseDelete" />
+                            }
+
+                            @if (_confirmingTaskDeleteId is not null
+                                 && _confirmingTaskDeletePhaseId == phase.Id
+                                 && _taskDeleteSummary is not null)
+                            {
+                                <DeleteConfirmation Message="@BuildTaskDeleteMessage(_taskDeleteSummary)"
+                                                    IsBusy="@_deletingTask"
+                                                    OnConfirm="ConfirmTaskDeleteAsync"
+                                                    OnCancel="CancelTaskDelete" />
+                            }
+
+                            @if (_taskForm is not null && _taskForm.PhaseId == phase.Id)
+                            {
+                                <div class="border rounded p-3 mb-3 bg-light">
+                                    <TaskForm TaskItem="@_taskForm.Item"
+                                              InitialProjectId="@ProjectId"
+                                              InitialPhaseId="@phase.Id"
+                                              OnSaved="HandleTaskSavedAsync"
+                                              OnCancel="CancelTaskForm"
+                                              OnNotFound="HandleTaskFormMissingAsync" />
+                                </div>
+                            }
+
+                            <div class="form-check mb-2">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       id="@($"show-completed-phase-{phase.Id}")"
+                                       checked="@IsPhaseShowingCompleted(phase.Id)"
+                                       @onchange="@(e => SetPhaseShowCompleted(phase.Id, e))" />
+                                <label class="form-check-label" for="@($"show-completed-phase-{phase.Id}")">Show completed</label>
+                            </div>
+
+                            @if (phaseTasks.Count == 0)
+                            {
+                                <p class="text-body-secondary mb-0">No tasks in this phase.</p>
+                            }
+                            else if (visiblePhaseTasks.Count == 0)
+                            {
+                                <p class="text-body-secondary mb-0">
+                                    No open tasks in this phase. Turn on Show completed to see completed tasks.
+                                </p>
+                            }
+                            else
+                            {
+                                <ul class="list-group list-group-flush">
+                                    @foreach (var task in visiblePhaseTasks)
+                                    {
+                                        <TaskRow @key="task.Id"
+                                                 TaskItem="@task"
+                                                 IsBusy="@_busyTaskIds.Contains(task.Id)"
+                                                 OnToggleChanged="@(isDone => ToggleTaskAsync(task.Id, isDone))"
+                                                 OnEdit="@(() => StartEditTask(task))"
+                                                 OnDelete="@(() => StartDeleteTaskAsync(task))" />
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </section>
+                }
+            }
+        </section>
+
+        <section class="mt-4" aria-labelledby="unphased-heading">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 id="unphased-heading" class="h4 mb-0">Unphased tasks</h2>
+                <button type="button" class="btn btn-outline-primary" @onclick="() => StartAddTask(null)">Add task</button>
+            </div>
+
+            @if (_taskForm is not null && _taskForm.PhaseId is null)
+            {
+                <div class="border rounded p-3 mb-3 bg-light">
+                    <TaskForm TaskItem="@_taskForm.Item"
+                              InitialProjectId="@ProjectId"
+                              OnSaved="HandleTaskSavedAsync"
+                              OnCancel="CancelTaskForm"
+                              OnNotFound="HandleTaskFormMissingAsync" />
+                </div>
+            }
+
+            @if (_confirmingTaskDeleteId is not null
+                 && _confirmingTaskDeletePhaseId is null
+                 && _taskDeleteSummary is not null)
+            {
+                <DeleteConfirmation Message="@BuildTaskDeleteMessage(_taskDeleteSummary)"
+                                    IsBusy="@_deletingTask"
+                                    OnConfirm="ConfirmTaskDeleteAsync"
+                                    OnCancel="CancelTaskDelete" />
+            }
+
+            <div class="form-check mb-2">
+                <input class="form-check-input"
+                       type="checkbox"
+                       id="show-completed-unphased"
+                       checked="@_showCompletedUnphased"
+                       @onchange="SetUnphasedShowCompleted" />
+                <label class="form-check-label" for="show-completed-unphased">Show completed</label>
+            </div>
+
+            @{
+                var unphasedTasks = UnphasedTasks();
+                var visibleUnphasedTasks = VisibleTasks(unphasedTasks, _showCompletedUnphased);
+            }
+
+            @if (unphasedTasks.Count == 0)
+            {
+                <p class="text-body-secondary mb-0">No unphased tasks.</p>
+            }
+            else if (visibleUnphasedTasks.Count == 0)
+            {
+                <p class="text-body-secondary mb-0">
+                    No open unphased tasks. Turn on Show completed to see completed tasks.
+                </p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var task in visibleUnphasedTasks)
+                    {
+                        <TaskRow @key="task.Id"
+                                 TaskItem="@task"
+                                 IsBusy="@_busyTaskIds.Contains(task.Id)"
+                                 OnToggleChanged="@(isDone => ToggleTaskAsync(task.Id, isDone))"
+                                 OnEdit="@(() => StartEditTask(task))"
+                                 OnDelete="@(() => StartDeleteTaskAsync(task))" />
+                    }
+                </ul>
+            }
+        </section>
     }
 }
 
@@ -112,6 +318,10 @@ else
 
     private Project? _project;
     private ProjectProgress _progress = new(0, 0);
+    private IReadOnlyList<Phase> _phases = [];
+    private IReadOnlyList<TaskItem> _tasks = [];
+    private readonly Dictionary<int, bool> _showCompletedByPhase = new();
+    private bool _showCompletedUnphased;
     private DateOnly _today;
     private bool _loading = true;
     private bool _editing;
@@ -119,6 +329,20 @@ else
     private ProjectDeleteSummary? _deleteSummary;
     private bool _deleting;
     private string? _pageMessage;
+    private string? _sectionMessage;
+    private bool _addingPhase;
+    private int? _editingPhaseId;
+    private TaskFormState? _taskForm;
+    private int? _confirmingPhaseDeleteId;
+    private PhaseDeleteSummary? _phaseDeleteSummary;
+    private bool _deletingPhase;
+    private int? _confirmingTaskDeleteId;
+    private int? _confirmingTaskDeletePhaseId;
+    private TaskDeleteSummary? _taskDeleteSummary;
+    private bool _deletingTask;
+    private readonly HashSet<int> _busyTaskIds = [];
+
+    private sealed record TaskFormState(int? PhaseId, TaskItem? Item);
 
     private EffectiveProjectStatus EffectiveStatus => _project is null
         ? EffectiveProjectStatus.NotStarted
@@ -129,10 +353,14 @@ else
         _loading = true;
         _project = null;
         _progress = new ProjectProgress(0, 0);
+        _phases = [];
+        _tasks = [];
+        _showCompletedByPhase.Clear();
+        _showCompletedUnphased = false;
         _editing = false;
-        _confirmingDelete = false;
-        _deleteSummary = null;
         _pageMessage = null;
+        _busyTaskIds.Clear();
+        CloseTransientActions();
 
         await LoadProjectAsync();
         _loading = false;
@@ -144,13 +372,89 @@ else
         var summary = await ProjectService.GetSummaryAsync(ProjectId);
         _project = summary?.Project;
         _progress = summary?.Progress ?? new ProjectProgress(0, 0);
+
+        if (_project is null)
+        {
+            _phases = [];
+            _tasks = [];
+            _showCompletedByPhase.Clear();
+            return;
+        }
+
+        _phases = await PhaseService.ListByProjectAsync(ProjectId);
+        _tasks = await TaskService.ListByProjectAsync(ProjectId);
+
+        var phaseIds = _phases.Select(phase => phase.Id).ToHashSet();
+        foreach (var staleId in _showCompletedByPhase.Keys.Where(id => !phaseIds.Contains(id)).ToList())
+        {
+            _showCompletedByPhase.Remove(staleId);
+        }
+    }
+
+    private IReadOnlyList<TaskItem> TasksForPhase(int phaseId)
+    {
+        return _tasks.Where(task => task.PhaseId == phaseId).ToList();
+    }
+
+    private IReadOnlyList<TaskItem> UnphasedTasks()
+    {
+        return _tasks.Where(task => task.PhaseId is null).ToList();
+    }
+
+    private static IReadOnlyList<TaskItem> VisibleTasks(IEnumerable<TaskItem> tasks, bool showCompleted)
+    {
+        return showCompleted
+            ? tasks.ToList()
+            : tasks.Where(task => !task.IsDone).ToList();
+    }
+
+    private bool IsPhaseShowingCompleted(int phaseId)
+    {
+        return _showCompletedByPhase.TryGetValue(phaseId, out var showCompleted) && showCompleted;
+    }
+
+    private void SetPhaseShowCompleted(int phaseId, ChangeEventArgs args)
+    {
+        _showCompletedByPhase[phaseId] = (bool)(args.Value ?? false);
+    }
+
+    private void SetUnphasedShowCompleted(ChangeEventArgs args)
+    {
+        _showCompletedUnphased = (bool)(args.Value ?? false);
+    }
+
+    private void CloseTransientActions()
+    {
+        _addingPhase = false;
+        _editingPhaseId = null;
+        _taskForm = null;
+        ClearPhaseDelete();
+        ClearTaskDelete();
+        _confirmingDelete = false;
+        _deleteSummary = null;
+        _deleting = false;
+        _sectionMessage = null;
+    }
+
+    private void ClearPhaseDelete()
+    {
+        _confirmingPhaseDeleteId = null;
+        _phaseDeleteSummary = null;
+        _deletingPhase = false;
+    }
+
+    private void ClearTaskDelete()
+    {
+        _confirmingTaskDeleteId = null;
+        _confirmingTaskDeletePhaseId = null;
+        _taskDeleteSummary = null;
+        _deletingTask = false;
     }
 
     private void StartEdit()
     {
-        _confirmingDelete = false;
-        _deleteSummary = null;
         _pageMessage = null;
+        CloseTransientActions();
         _editing = true;
     }
 
@@ -163,12 +467,14 @@ else
     {
         _pageMessage = null;
         _editing = false;
+        CloseTransientActions();
         await LoadProjectAsync();
     }
 
     private async Task HandleProjectMissingAsync(string message)
     {
         _editing = false;
+        CloseTransientActions();
         await LoadProjectAsync();
         _pageMessage = message;
     }
@@ -176,6 +482,7 @@ else
     private async Task StartDeleteAsync()
     {
         _pageMessage = null;
+        CloseTransientActions();
         _deleteSummary = await ProjectService.GetDeleteSummaryAsync(ProjectId);
 
         if (_deleteSummary is null)
@@ -209,8 +516,7 @@ else
         }
         catch (ServiceNotFoundException ex)
         {
-            _confirmingDelete = false;
-            _deleteSummary = null;
+            CloseTransientActions();
             await LoadProjectAsync();
             _pageMessage = ex.Message;
         }
@@ -220,10 +526,218 @@ else
         }
     }
 
+    private void StartAddPhase()
+    {
+        CloseTransientActions();
+        _addingPhase = true;
+    }
+
+    private void StartEditPhase(Phase phase)
+    {
+        CloseTransientActions();
+        _editingPhaseId = phase.Id;
+    }
+
+    private void CancelPhaseForm()
+    {
+        _addingPhase = false;
+        _editingPhaseId = null;
+    }
+
+    private async Task HandlePhaseSavedAsync(Phase savedPhase)
+    {
+        CloseTransientActions();
+        await LoadProjectAsync();
+    }
+
+    private async Task HandlePhaseFormMissingAsync(string message)
+    {
+        CloseTransientActions();
+        await LoadProjectAsync();
+        ShowReloadMessage(message);
+    }
+
+    private async Task StartDeletePhaseAsync(Phase phase)
+    {
+        CloseTransientActions();
+        var summary = await PhaseService.GetDeleteSummaryAsync(phase.Id);
+
+        if (summary is null)
+        {
+            await LoadProjectAsync();
+            ShowReloadMessage("Phase was not found. It may have already been deleted.");
+            return;
+        }
+
+        _confirmingPhaseDeleteId = phase.Id;
+        _phaseDeleteSummary = summary;
+    }
+
+    private void CancelPhaseDelete()
+    {
+        ClearPhaseDelete();
+    }
+
+    private async Task ConfirmPhaseDeleteAsync()
+    {
+        if (_deletingPhase || _confirmingPhaseDeleteId is not int phaseId)
+        {
+            return;
+        }
+
+        _deletingPhase = true;
+        StateHasChanged();
+
+        try
+        {
+            await PhaseService.DeleteAsync(phaseId);
+            CloseTransientActions();
+            await LoadProjectAsync();
+        }
+        catch (ServiceNotFoundException ex)
+        {
+            CloseTransientActions();
+            await LoadProjectAsync();
+            ShowReloadMessage(ex.Message);
+        }
+        finally
+        {
+            _deletingPhase = false;
+        }
+    }
+
+    private void StartAddTask(int? phaseId)
+    {
+        CloseTransientActions();
+        _taskForm = new TaskFormState(phaseId, null);
+    }
+
+    private void StartEditTask(TaskItem task)
+    {
+        CloseTransientActions();
+        _taskForm = new TaskFormState(task.PhaseId, task);
+    }
+
+    private void CancelTaskForm()
+    {
+        _taskForm = null;
+    }
+
+    private async Task HandleTaskSavedAsync(TaskItem savedTask)
+    {
+        CloseTransientActions();
+        await LoadProjectAsync();
+    }
+
+    private async Task HandleTaskFormMissingAsync(string message)
+    {
+        CloseTransientActions();
+        await LoadProjectAsync();
+        ShowReloadMessage(message);
+    }
+
+    private async Task StartDeleteTaskAsync(TaskItem task)
+    {
+        CloseTransientActions();
+        var summary = await TaskService.GetDeleteSummaryAsync(task.Id);
+
+        if (summary is null)
+        {
+            await LoadProjectAsync();
+            ShowReloadMessage("Task was not found. It may have already been deleted.");
+            return;
+        }
+
+        _confirmingTaskDeleteId = task.Id;
+        _confirmingTaskDeletePhaseId = task.PhaseId;
+        _taskDeleteSummary = summary;
+    }
+
+    private void CancelTaskDelete()
+    {
+        ClearTaskDelete();
+    }
+
+    private async Task ConfirmTaskDeleteAsync()
+    {
+        if (_deletingTask || _confirmingTaskDeleteId is not int taskId)
+        {
+            return;
+        }
+
+        _deletingTask = true;
+        StateHasChanged();
+
+        try
+        {
+            await TaskService.DeleteAsync(taskId);
+            CloseTransientActions();
+            await LoadProjectAsync();
+        }
+        catch (ServiceNotFoundException ex)
+        {
+            CloseTransientActions();
+            await LoadProjectAsync();
+            ShowReloadMessage(ex.Message);
+        }
+        finally
+        {
+            _deletingTask = false;
+        }
+    }
+
+    private async Task ToggleTaskAsync(int taskId, bool isDone)
+    {
+        if (!_busyTaskIds.Add(taskId))
+        {
+            return;
+        }
+
+        StateHasChanged();
+
+        try
+        {
+            await TaskService.SetDoneAsync(taskId, isDone);
+            await LoadProjectAsync();
+        }
+        catch (ServiceNotFoundException ex)
+        {
+            await LoadProjectAsync();
+            ShowReloadMessage(ex.Message);
+        }
+        finally
+        {
+            _busyTaskIds.Remove(taskId);
+        }
+    }
+
+    private void ShowReloadMessage(string message)
+    {
+        if (_project is null)
+        {
+            CloseTransientActions();
+            _pageMessage = message;
+        }
+        else
+        {
+            _sectionMessage = message;
+        }
+    }
+
     private static string BuildDeleteMessage(ProjectDeleteSummary summary)
     {
         return $"Delete project \u201c{summary.Name}\u201d? This will also delete " +
                $"{FormatCount(summary.PhaseCount, "phase")} and {FormatCount(summary.TaskCount, "task")}.";
+    }
+
+    private static string BuildPhaseDeleteMessage(PhaseDeleteSummary summary)
+    {
+        return $"Delete phase \u201c{summary.Name}\u201d and its {FormatCount(summary.TaskCount, "task")}?";
+    }
+
+    private static string BuildTaskDeleteMessage(TaskDeleteSummary summary)
+    {
+        return $"Delete task \u201c{summary.Title}\u201d?";
     }
 
     private static string FormatCount(int count, string singularName)
