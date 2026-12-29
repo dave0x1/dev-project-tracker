@@ -9,7 +9,8 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | Documentation | **Complete** — 29 Dec 2026 |
 | M0 Setup | **Complete** — 29 Dec 2026 (planned for 30 Dec) |
 | M1 Project foundation | **Complete** — 29 Dec 2026 (planned 31 Dec 2026 – 2 Jan 2027) |
-| Current milestone | **M2 — Dashboard and effective status** (next; planned 3–4 Jan 2027) |
+| M2 Dashboard and effective status | **Complete** — 29 Dec 2026 (planned 3–4 Jan 2027) |
+| Current milestone | **M3 — Phases and project tasks** (next; planned 5–8 Jan 2027) |
 | Working end-to-end slice | Due **Sunday 10 Jan 2027** |
 | v1 release | Target **Friday 15 Jan 2027** |
 | Contingency | Weekend 16–17 Jan 2027 |
@@ -22,8 +23,8 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | Documentation | 29 Dec 2026 | Done | **Complete** | Docs, README, license, `.gitignore` |
 | M0 Setup | 29 Dec 2026 | 2–3 h | **Complete** | Scaffolded solution, packages, git baseline, public repo |
 | M1 Project foundation | 29 Dec 2026 (planned 31 Dec 2026 – 2 Jan 2027) | 5–7 h | **Complete** | Entities, database, project service and CRUD UI, initial tests |
-| M2 Dashboard | 3–4 Jan 2027 | 4–6 h | Next | Status counts, project cards, effective status, ordering, navigation |
-| M3 Phases and project tasks | 5–8 Jan 2027 | 8–12 h | Planned | Phase/task CRUD, unphased tasks, cascades, progress |
+| M2 Dashboard | 29 Dec 2026 (planned 3–4 Jan 2027) | 4–6 h | **Complete** | Status counts, project cards, effective status, ordering, navigation |
+| M3 Phases and project tasks | 5–8 Jan 2027 | 8–12 h | Next | Phase/task CRUD, unphased tasks, cascades, progress |
 | M4 Quick-add and independent tasks | 9–10 Jan 2027 | 4–6 h | Planned | Quick-add, Independent tasks panel; **working end-to-end slice** |
 | M5 Hardening | 11–13 Jan 2027 | 6–9 h | Planned | Edge cases, tests, accessibility and UI polish |
 | M6 Docs and release | 14–15 Jan 2027 | 4–6 h | Planned | Screenshots, README final, fresh-clone check, `v1.0.0` |
@@ -55,22 +56,22 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 
 **Result:** Project CRUD with validation is usable through the provisional dashboard list and each project page, and data persists in `App_Data/devtracker.db` across restarts. Effective status, dashboard cards/counts, phases/tasks, and quick-add remain for M2–M4.
 
-## M2 — Dashboard and effective status (3–4 Jan 2027 · 4–6 h)
+## M2 — Dashboard and effective status (completed 29 Dec 2026 · planned 3–4 Jan 2027 · 4–6 h)
 
-- [ ] Implement `ProjectStatusCalculator` as a pure function of manual status, proposed end date, and explicit `today`; add truth-table and boundary tests (end date today vs. next day, Paused and Done precedence, no end date)
-- [ ] Use the `TimeProvider`-backed today helper for effective status in the dashboard and project page; keep clock access centralized with no scattered `DateTime.Today` calls
-- [ ] Implement `ProjectProgress` calculation helper with unit tests for zero tasks and percentage bounds
-- [ ] Build the dashboard with the five status count tiles, project cards (all required content), specified card ordering, no-projects empty state, and card navigation
-- [ ] Build/complete the project page header with status badge, Behind explanation note, dates, progress display, edit/delete actions, and not-found state
-- [ ] Update docs and tick this milestone
+- [x] Implement `ProjectStatusCalculator` as a pure function of manual status, proposed end date, and explicit `today`; add truth-table and boundary tests (end date today vs. next day, Paused and Done precedence, no end date)
+- [x] Use the `TimeProvider`-backed `GetLocalToday()` helper for effective status in the dashboard and project page; keep clock access centralized with no scattered `DateTime.Today` calls
+- [x] Implement `ProjectProgress` calculation helper with unit tests for zero tasks and percentage bounds; add `ProjectSummary` read model and summary queries counting all project-owned tasks and excluding independent tasks
+- [x] Add pure `ProjectDashboard` helpers for card ordering (status rank, end date with no date last, case-insensitive name, Id) and effective-status counts with tests; build the dashboard with the five status count tiles, project cards (all required content), no-projects empty state, and card navigation
+- [x] Complete the project page header with effective status badge, Behind explanation note, dates, shared progress display, edit/delete actions, edit-form Behind note, and existing not-found state
+- [x] Verify build, unit/service tests, and browser walkthrough (status truth table, counts, ordering, progress, edit removing/restoring Behind, persistence across restart); update docs and tick this milestone
 
-**Exit criteria:** Dashboard reflects stored projects and computed statuses correctly in the browser; calculator tests pass.
+**Result:** The dashboard shows the five effective-status counts and sorted project cards with dates, status badges, and progress; the project page header shows effective status, the Behind note when applicable, dates, and progress. The summary query and `ProjectProgress` work covers phased and unphased project tasks and excludes independent tasks. Quick-add, the Independent tasks panel, and phase/task management remain for M3–M4.
 
 ## M3 — Phases and project tasks (5–8 Jan 2027 · 8–12 h)
 
 - [ ] Implement `PhaseService` with create, edit, delete, and creation-ordered listing; enforce phase rules and return task counts for delete confirmation; add tests
 - [ ] Implement `TaskService` with full task create/edit/delete/toggle, optional project/phase placement rules, project-change phase reset, completed toggling, and ordering data; add tests for invariants and cascades
-- [ ] Extend progress queries/tests to include phased and unphased project tasks and exclude independent tasks
+- [ ] Extend progress tests to cover tasks created, moved, and toggled through `TaskService` (keeping phased/unphased inclusion and independent-task exclusion covered; the summary query and M2 tests already cover the read side)
 - [ ] Build project page Phases section and Unphased tasks section with phase/task forms, context preselection, per-list **Show completed** toggles, task rows, and empty states
 - [ ] Wire full delete confirmations with accurate counts for tasks, phases, and projects
 - [ ] Refresh dashboard progress and project page data correctly after task mutations

@@ -16,14 +16,15 @@ If two documents conflict, stop and surface the conflict instead of choosing sil
 
 ## Current state
 
-- **Documentation, Milestone 0 (setup), and Milestone 1 (project foundation) are complete** (29 December 2026). The next step is **Milestone 2 — Dashboard and effective status** in [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Documentation and Milestones 0–2 are complete** (29 December 2026). The next step is **Milestone 3 — Phases and project tasks** in [docs/ROADMAP.md](docs/ROADMAP.md).
 - The solution `DevProjectTracker.sln` contains `src/DevProjectTracker` (Blazor Web App, Interactive Server, global interactivity) and `tests/DevProjectTracker.Tests` (xUnit, project reference to the web app).
 - M1 implemented the domain entities, `AppDbContext`, the committed `InitialCreate` migration, `ProjectService`, and project create/edit/delete pages. `Program.cs` creates `App_Data/` and applies pending migrations at startup; the SQLite file is at `src/DevProjectTracker/App_Data/devtracker.db`.
-- The current UI is intentionally partial: `Dashboard.razor` is a provisional project list with an inline create form, and `ProjectPage.razor` has basic project details, edit, and delete confirmation with cascade counts. Effective status/Behind, dashboard counts and cards, phases, tasks, and quick-add arrive in M2–M4; do not treat the current dashboard as the final [UX.md](docs/UX.md) dashboard.
-- `TimeProvider` and the single `GetLocalToday()` helper are already registered/implemented (pulled into M1 for the create form's default start date). M2 adds `ProjectStatusCalculator`, `ProjectProgress`, and uses the helper for effective status.
+- M2 added pure domain helpers `ProjectStatusCalculator`, `ProjectProgress`, and `ProjectDashboard`, the `ProjectSummary` read model with `ProjectService.ListSummariesAsync`/`GetSummaryAsync`, dashboard effective-status tiles and ordered project cards, shared `ProjectStatusBadge`/`ProjectProgressDisplay` components, and the project page header with the Behind explanation note. The edit form also notes when a project currently displays as Behind.
+- The current UI is intentionally partial: `Dashboard.razor` has the header/create form, five status count tiles, and ordered project cards or empty state; quick-add and the Independent tasks panel arrive in M4. `ProjectPage.razor` has the header (badge, Behind note, dates, progress), edit, delete, and not-found state; Phases and Unphased tasks sections arrive in M3. Do not treat the current screens as the complete [UX.md](docs/UX.md) screens.
+- `TimeProvider` and the single `GetLocalToday()` helper are used by the dashboard, project page, and project form for today's local date; keep clock access centralized with no scattered `DateTime.Today` calls. Effective status is recalculated when pages load or reload.
 - EF Core SQLite and Design `10.0.16` are referenced; `dotnet-ef` `10.0.16` is pinned in `.config/dotnet-tools.json` and is usable from the repo root.
-- Tests are SQLite-backed (shared open in-memory connection, migrations applied) and cover project validation, save/read, date rules, delete counts, cascade behavior, and the local-date helper. No EF InMemory provider is used.
-- .NET SDK 10.0.116 is installed in WSL. M1 build, tests, browser walkthrough (including create/edit/delete and restart persistence), and migration startup were verified on 29 December 2026.
+- Tests include pure domain tests (effective status truth table/boundary, progress zero-task and percentage bounds, dashboard ordering and counts) and SQLite-backed tests (shared open in-memory connection, migrations applied) for project validation, save/read, date rules, summary/progress inclusion and exclusion, delete counts, cascade behavior, and the local-date helper. No EF InMemory provider is used.
+- .NET SDK 10.0.116 is installed in WSL. M2 build, tests (67), browser walkthrough (statuses, counts, ordering, progress display, Behind transitions, delete confirmation counts, restart persistence), and migration startup were verified on 29 December 2026.
 
 ## Non-negotiables
 
@@ -49,7 +50,7 @@ Blazor components/pages  →  services (validation + business rules)  →  EF Co
 
 ## Solution layout
 
-After Milestone 1:
+After Milestone 2:
 
 ```text
 .config/
@@ -64,12 +65,15 @@ src/DevProjectTracker/
     App.razor, Routes.razor, _Imports.razor
     Layout/                      # MainLayout, NavMenu, ReconnectModal
     Pages/
-      Dashboard.razor            # / (provisional project list + create form)
-      ProjectPage.razor          # /projects/{ProjectId:int}
+      Dashboard.razor            # / (status tiles, ordered project cards, create form)
+      ProjectPage.razor          # /projects/{ProjectId:int} (header, edit, delete)
       Error.razor, NotFound.razor
     Projects/
+      ProjectCard.razor
       ProjectForm.razor
       ProjectFormModel.cs
+      ProjectProgressDisplay.razor
+      ProjectStatusBadge.razor
     Shared/
       DeleteConfirmation.razor
       DateDisplay.cs
@@ -77,6 +81,9 @@ src/DevProjectTracker/
     Project.cs, Phase.cs, TaskItem.cs
     ProjectStatus.cs             # ProjectStatus, EffectiveProjectStatus, TaskPriority
     ProjectStatusLabels.cs
+    ProjectStatusCalculator.cs   # pure effective status
+    ProjectProgress.cs           # pure completed/total counts, fraction, percent
+    ProjectDashboard.cs          # pure card ordering and status counts
   Data/
     AppDbContext.cs
     Migrations/                  # InitialCreate + snapshot (committed, generated)
@@ -88,21 +95,26 @@ src/DevProjectTracker/
     Models/
       ProjectInput.cs
       ProjectDeleteSummary.cs
+      ProjectSummary.cs
   wwwroot/                       # Bootstrap assets, app.css, favicon
   App_Data/                      # runtime only, gitignored
 tests/DevProjectTracker.Tests/
   DevProjectTracker.Tests.csproj
+  Domain/
+    ProjectDashboardTests.cs
+    ProjectProgressTests.cs
+    ProjectStatusCalculatorTests.cs
   Services/
     ProjectServiceTests.cs
     TimeProviderExtensionsTests.cs
     TestSupport.cs               # shared in-memory SQLite DB + fake clock
 ```
 
-M2–M4 add `Domain/ProjectStatusCalculator.cs`, `Domain/ProjectProgress.cs`, `Services/PhaseService.cs`, `Services/TaskService.cs`, `Components/Projects/` card and badge, `Components/Phases/`, `Components/Tasks/`, and `tests/.../Domain/`. The full current tree and the remaining planned files are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout). Replace the provisional M1 dashboard/project-page presentation rather than layering features beside it. Keep this section updated when the structure changes.
+M3–M4 add `Services/PhaseService.cs`, `Services/TaskService.cs`, their tests and the shared task form; `Components/Phases/` phase section/form; `Components/Tasks/` quick-add, independent tasks panel, task list/row/form; and expand the dashboard and project page with those sections. The full current tree and the remaining planned files are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout). Extend the M2 dashboard/project-page presentation rather than layering duplicate presentations beside it. Keep this section updated when the structure changes.
 
 ## Commands
 
-Verified in Milestones 0–1 from the repository root. Update README and this section if commands change.
+Verified in Milestones 0–2 from the repository root. Update README and this section if commands change.
 
 ```bash
 # Build everything

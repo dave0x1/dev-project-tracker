@@ -57,7 +57,7 @@ Dependency direction is always inward: components depend on services; services d
 
 ## 5. Solution layout
 
-Milestones 0–1 created the solution, data layer, project service, and project CRUD UI. The layout now:
+Milestones 0–2 created the solution, data layer, project service and summary queries, project CRUD UI, pure status/progress/dashboard helpers, and the status dashboard with project cards. The layout now:
 
 ```text
 .config/
@@ -74,12 +74,15 @@ src/
       Layout/
         MainLayout.razor, NavMenu.razor, ReconnectModal.razor
       Pages/
-        Dashboard.razor             # route: / (provisional project list + create form)
-        ProjectPage.razor           # route: /projects/{ProjectId:int}
+        Dashboard.razor             # route: / (status tiles, ordered project cards, create form)
+        ProjectPage.razor           # route: /projects/{ProjectId:int} (header, edit, delete)
         Error.razor, NotFound.razor
       Projects/
+        ProjectCard.razor
         ProjectForm.razor
         ProjectFormModel.cs
+        ProjectProgressDisplay.razor  # shared progress bar + text
+        ProjectStatusBadge.razor
       Shared/
         DeleteConfirmation.razor    # inline confirmation panel
         DateDisplay.cs
@@ -87,6 +90,9 @@ src/
       Project.cs, Phase.cs, TaskItem.cs
       ProjectStatus.cs              # ProjectStatus, EffectiveProjectStatus, TaskPriority
       ProjectStatusLabels.cs
+      ProjectStatusCalculator.cs    # pure effective-status rule
+      ProjectProgress.cs            # completed/total counts, fraction, percent
+      ProjectDashboard.cs           # pure card ordering and status counts
     Data/
       AppDbContext.cs
       Migrations/                   # generated, committed (InitialCreate)
@@ -98,23 +104,27 @@ src/
       Models/
         ProjectInput.cs
         ProjectDeleteSummary.cs
+        ProjectSummary.cs           # project + owned task counts/progress
     wwwroot/                        # Bootstrap assets, app.css, favicon
     App_Data/                       # runtime only, gitignored
 tests/
   DevProjectTracker.Tests/
     DevProjectTracker.Tests.csproj
+    Domain/
+      ProjectDashboardTests.cs
+      ProjectProgressTests.cs
+      ProjectStatusCalculatorTests.cs
     Services/
       ProjectServiceTests.cs
       TimeProviderExtensionsTests.cs
       TestSupport.cs                # SQLite in-memory database + fake clock
 ```
 
-Planned for M2–M4 (add folders and files as those milestones land; keep the layer boundaries):
+Planned for M3–M4 (add folders and files as those milestones land; keep the layer boundaries):
 
-- `Domain/ProjectStatusCalculator.cs`, `Domain/ProjectProgress.cs`, and `tests/DevProjectTracker.Tests/Domain/` tests.
-- `Services/PhaseService.cs`, `Services/TaskService.cs`, and their service tests.
-- `Components/Projects/ProjectCard.razor` and `ProjectStatusBadge.razor`; `Components/Phases/` phase section and form; `Components/Tasks/` quick-add, independent tasks panel, task list/row/form.
-- Expanded dashboard sections (counts, quick-add, independent tasks, project cards) and project page sections (full header, phases, unphased tasks), replacing the provisional M1 presentation rather than layering beside it.
+- `Services/PhaseService.cs`, `Services/TaskService.cs`, and their service tests; apply task ordering rules when preparing task lists.
+- `Components/Phases/` phase section and form; `Components/Tasks/` quick-add, independent tasks panel, task list/row/form.
+- Extend the dashboard with quick-add and the Independent tasks panel, and the project page with Phases and Unphased tasks sections, building on the M2 status summary, cards, header, and progress display rather than layering duplicate presentations beside them.
 
 - One route/page per screen: dashboard and project page. Task create/edit and project create/edit can be inline forms, expandable panels, or simple dedicated views; no separate Tasks page exists.
 - Shared components keep task rows, badges, forms, and confirmation consistent across screens.
