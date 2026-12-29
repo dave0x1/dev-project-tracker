@@ -1,6 +1,6 @@
 # PROJECT.md — Dev Project Tracker
 
-> **Status:** Scope locked. Documentation, Milestone 0 setup, Milestone 1 project foundation, and Milestone 2 dashboard and effective status are complete (29 December 2026); next is Milestone 3 — Phases and project tasks.
+> **Status:** Scope locked. Documentation, Milestone 0 setup, Milestone 1 project foundation, Milestone 2 dashboard and effective status, and Milestone 3 phases and project tasks are complete (29 December 2026); next is Milestone 4 — Quick-add and independent tasks.
 >
 > This document is the source of truth for **what** v1 includes. Detailed behavior lives in [docs/UX.md](docs/UX.md) and [docs/DATA_MODEL.md](docs/DATA_MODEL.md). Technical design lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -132,7 +132,7 @@ Full checklist and estimates are in [docs/ROADMAP.md](docs/ROADMAP.md).
 | M0 Setup | 29 Dec 2026 (complete; planned for 30 Dec) | Solution scaffolded, packages, local `dotnet-ef` tool, git and public GitHub repository, baseline build/test/run |
 | M1 Project foundation | 29 Dec 2026 (complete; planned 31 Dec 2026 – 2 Jan 2027) | Entities, database, project service and CRUD UI, initial tests |
 | M2 Dashboard | 29 Dec 2026 (complete; planned 3–4 Jan 2027) | Status summary, cards, effective status helper, ordering, navigation |
-| M3 Phases and project tasks | 5–8 Jan 2027 | Phase CRUD, task CRUD, unphased section, cascade confirmations, progress |
+| M3 Phases and project tasks | 29 Dec 2026 (complete; planned 5–8 Jan 2027) | Phase CRUD, task CRUD, unphased section, cascade confirmations, progress |
 | M4 Quick-add and independent tasks | 9–10 Jan 2027 | Quick-add and independent tasks panel; working end-to-end slice |
 | M5 Hardening | 11–13 Jan 2027 | Edge cases, tests, UI polish, full browser walkthrough |
 | M6 Docs and release | 14–15 Jan 2027 | Screenshots, README final, fresh-clone check, tag and release |

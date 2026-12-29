@@ -10,7 +10,8 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | M0 Setup | **Complete** — 29 Dec 2026 (planned for 30 Dec) |
 | M1 Project foundation | **Complete** — 29 Dec 2026 (planned 31 Dec 2026 – 2 Jan 2027) |
 | M2 Dashboard and effective status | **Complete** — 29 Dec 2026 (planned 3–4 Jan 2027) |
-| Current milestone | **M3 — Phases and project tasks** (next; planned 5–8 Jan 2027) |
+| M3 Phases and project tasks | **Complete** — 29 Dec 2026 (planned 5–8 Jan 2027) |
+| Current milestone | **M4 — Quick-add and independent tasks** (next; planned 9–10 Jan 2027) |
 | Working end-to-end slice | Due **Sunday 10 Jan 2027** |
 | v1 release | Target **Friday 15 Jan 2027** |
 | Contingency | Weekend 16–17 Jan 2027 |
@@ -24,8 +25,8 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | M0 Setup | 29 Dec 2026 | 2–3 h | **Complete** | Scaffolded solution, packages, git baseline, public repo |
 | M1 Project foundation | 29 Dec 2026 (planned 31 Dec 2026 – 2 Jan 2027) | 5–7 h | **Complete** | Entities, database, project service and CRUD UI, initial tests |
 | M2 Dashboard | 29 Dec 2026 (planned 3–4 Jan 2027) | 4–6 h | **Complete** | Status counts, project cards, effective status, ordering, navigation |
-| M3 Phases and project tasks | 5–8 Jan 2027 | 8–12 h | Next | Phase/task CRUD, unphased tasks, cascades, progress |
-| M4 Quick-add and independent tasks | 9–10 Jan 2027 | 4–6 h | Planned | Quick-add, Independent tasks panel; **working end-to-end slice** |
+| M3 Phases and project tasks | 29 Dec 2026 (planned 5–8 Jan 2027) | 8–12 h | **Complete** | Phase/task CRUD, unphased tasks, cascades, progress |
+| M4 Quick-add and independent tasks | 9–10 Jan 2027 | 4–6 h | Next | Quick-add, Independent tasks panel; **working end-to-end slice** |
 | M5 Hardening | 11–13 Jan 2027 | 6–9 h | Planned | Edge cases, tests, accessibility and UI polish |
 | M6 Docs and release | 14–15 Jan 2027 | 4–6 h | Planned | Screenshots, README final, fresh-clone check, `v1.0.0` |
 
@@ -67,15 +68,17 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 
 **Result:** The dashboard shows the five effective-status counts and sorted project cards with dates, status badges, and progress; the project page header shows effective status, the Behind note when applicable, dates, and progress. The summary query and `ProjectProgress` work covers phased and unphased project tasks and excludes independent tasks. Quick-add, the Independent tasks panel, and phase/task management remain for M3–M4.
 
-## M3 — Phases and project tasks (5–8 Jan 2027 · 8–12 h)
+## M3 — Phases and project tasks (completed 29 Dec 2026 · planned 5–8 Jan 2027 · 8–12 h)
 
-- [ ] Implement `PhaseService` with create, edit, delete, and creation-ordered listing; enforce phase rules and return task counts for delete confirmation; add tests
-- [ ] Implement `TaskService` with full task create/edit/delete/toggle, optional project/phase placement rules, project-change phase reset, completed toggling, and ordering data; add tests for invariants and cascades
-- [ ] Extend progress tests to cover tasks created, moved, and toggled through `TaskService` (keeping phased/unphased inclusion and independent-task exclusion covered; the summary query and M2 tests already cover the read side)
-- [ ] Build project page Phases section and Unphased tasks section with phase/task forms, context preselection, per-list **Show completed** toggles, task rows, and empty states
-- [ ] Wire full delete confirmations with accurate counts for tasks, phases, and projects
-- [ ] Refresh dashboard progress and project page data correctly after task mutations
-- [ ] Update docs and tick this milestone
+- [x] Implement `PhaseService` with create, edit, delete, and creation-ordered listing; enforce phase rules and return task counts for delete confirmation; add tests
+- [x] Implement `TaskService` with full task create/edit/delete/toggle, optional project/phase placement rules, project-change phase reset, completed toggling, and ordering data; add tests for invariants and cascades
+- [x] Extend progress tests to cover tasks created, moved, and toggled through `TaskService` (keeping phased/unphased inclusion and independent-task exclusion covered; the summary query and M2 tests already cover the read side)
+- [x] Build project page Phases section and Unphased tasks section with phase/task forms, context preselection, per-list **Show completed** toggles, task rows, and empty states
+- [x] Wire full delete confirmations with accurate counts for tasks, phases, and projects
+- [x] Refresh dashboard progress and project page data correctly after task mutations
+- [x] Update docs and tick this milestone
+
+**Result:** `PhaseService` and `TaskService` are implemented with SQLite-backed tests (111 tests passing). The project page now has inline phase and task forms, per-list completed toggles, task rows with immediate done toggling, empty states, and delete confirmations for tasks, phases, and projects with database-derived counts. Moving tasks between phases, projects, unphased, and independent placement updates lists and project progress; the dashboard reflects updated progress and phase/task deletes cascade correctly. Quick-add and the Independent tasks panel remain for M4.
 
 **Exit criteria:** Phases and project tasks work end-to-end from the project page; delete cascades and validation are covered by tests.
 

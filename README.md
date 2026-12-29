@@ -2,7 +2,7 @@
 
 **A local, single-user dashboard for organizing development projects and the ad-hoc tasks around them — built end to end in C#.**
 
-> **Project status:** Milestones 0–2 are complete. Projects can be created, edited, and deleted with validation and SQLite persistence. The dashboard shows effective-status counts and ordered project cards with dates and progress, and the project page shows effective status and the Behind explanation. Phases, tasks, quick-add, and independent tasks arrive in Milestones 3–4. See the [Roadmap](docs/ROADMAP.md).
+> **Project status:** Milestones 0–3 are complete. Projects, phases, and tasks can be created, edited, and deleted with validation and SQLite persistence. The dashboard shows effective-status counts and ordered project cards with dates and progress, and each project page has phases, unphased tasks, task forms, per-list completed toggles, and accurate delete confirmations. Quick-add and the Independent tasks panel arrive in Milestone 4. See the [Roadmap](docs/ROADMAP.md).
 
 **Repository:** <https://github.com/dave0x1/dev-project-tracker>
 
@@ -45,7 +45,7 @@ Screenshots will be added in Milestone 6 once the dashboard and project pages ar
 
 ## Getting started
 
-The app runs locally with SQLite persistence. Milestone 2 delivers project CRUD plus the status dashboard and project header; phases, tasks, quick-add, and independent tasks are still being built in Milestones 3–4.
+The app runs locally with SQLite persistence. Milestone 3 delivers project, phase, and task management along with the status dashboard and project header; quick-add and the Independent tasks panel are being built in Milestone 4.
 
 ### Prerequisites
 
@@ -74,7 +74,7 @@ dotnet build DevProjectTracker.sln
 dotnet test DevProjectTracker.sln
 ```
 
-The test suite covers pure domain rules (effective status truth table and boundary, progress bounds and zero-task handling, dashboard ordering and counts) plus SQLite-backed service tests for project validation, save/read behavior, date rules, summary/progress queries, delete confirmation counts, cascade deletion, and the local-date helper.
+The test suite covers pure domain rules (effective status truth table and boundary, progress bounds and zero-task handling, dashboard ordering and counts) plus SQLite-backed service tests for project, phase, and task CRUD, validation, task placement invariants and project-change resets, completion toggling and task ordering, progress updates through task mutations, summary/progress queries, delete confirmation counts, cascade deletion, and the local-date helper.
 
 ### Development tools
 
@@ -94,7 +94,7 @@ EF Core migrations use the `dotnet-ef` 10.0.16 tool pinned in `.config/dotnet-to
 
 ## Repository layout
 
-Milestones 0–2 created the solution, web and test projects, local tool manifest, domain entities and rule helpers, database context and migration, project service and summary queries, project CRUD pages, and the status dashboard with project cards. Phases, tasks, quick-add, and independent tasks are added in Milestones 3–4; see the current tree and planned additions in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout).
+Milestones 0–3 created the solution, web and test projects, local tool manifest, domain entities and rule helpers, database context and migration, project/phase/task services and summary queries, project CRUD pages, the status dashboard with project cards, and the project page's phase and unphased task sections with shared task forms and rows. Quick-add and the Independent tasks panel are added in Milestone 4; see the current tree and planned additions in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout).
 
 ```text
 .

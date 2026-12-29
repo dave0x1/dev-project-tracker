@@ -57,7 +57,7 @@ Dependency direction is always inward: components depend on services; services d
 
 ## 5. Solution layout
 
-Milestones 0–2 created the solution, data layer, project service and summary queries, project CRUD UI, pure status/progress/dashboard helpers, and the status dashboard with project cards. The layout now:
+Milestones 0–3 created the solution, data layer, project/phase/task services, pure status/progress/dashboard helpers, project CRUD UI, the status dashboard with project cards, and the project page's phase and task sections. The layout now:
 
 ```text
 .config/
@@ -75,8 +75,11 @@ src/
         MainLayout.razor, NavMenu.razor, ReconnectModal.razor
       Pages/
         Dashboard.razor             # route: / (status tiles, ordered project cards, create form)
-        ProjectPage.razor           # route: /projects/{ProjectId:int} (header, edit, delete)
+        ProjectPage.razor           # route: /projects/{ProjectId:int} (header, edit/delete, phases, unphased tasks)
         Error.razor, NotFound.razor
+      Phases/
+        PhaseForm.razor             # inline add/edit phase form
+        PhaseFormModel.cs
       Projects/
         ProjectCard.razor
         ProjectForm.razor
@@ -86,10 +89,15 @@ src/
       Shared/
         DeleteConfirmation.razor    # inline confirmation panel
         DateDisplay.cs
+      Tasks/
+        TaskForm.razor              # shared full create/edit task form
+        TaskFormModel.cs
+        TaskRow.razor               # shared task row + immediate done checkbox
     Domain/
       Project.cs, Phase.cs, TaskItem.cs
       ProjectStatus.cs              # ProjectStatus, EffectiveProjectStatus, TaskPriority
       ProjectStatusLabels.cs
+      TaskPriorityLabels.cs
       ProjectStatusCalculator.cs    # pure effective-status rule
       ProjectProgress.cs            # completed/total counts, fraction, percent
       ProjectDashboard.cs           # pure card ordering and status counts
@@ -98,6 +106,8 @@ src/
       Migrations/                   # generated, committed (InitialCreate)
     Services/
       ProjectService.cs
+      PhaseService.cs
+      TaskService.cs
       ServiceValidationException.cs
       ServiceNotFoundException.cs
       TimeProviderExtensions.cs     # GetLocalToday()
@@ -105,6 +115,10 @@ src/
         ProjectInput.cs
         ProjectDeleteSummary.cs
         ProjectSummary.cs           # project + owned task counts/progress
+        PhaseInput.cs
+        PhaseDeleteSummary.cs
+        TaskInput.cs
+        TaskDeleteSummary.cs
     wwwroot/                        # Bootstrap assets, app.css, favicon
     App_Data/                       # runtime only, gitignored
 tests/
@@ -116,15 +130,16 @@ tests/
       ProjectStatusCalculatorTests.cs
     Services/
       ProjectServiceTests.cs
+      PhaseServiceTests.cs
+      TaskServiceTests.cs
       TimeProviderExtensionsTests.cs
       TestSupport.cs                # SQLite in-memory database + fake clock
 ```
 
-Planned for M3–M4 (add folders and files as those milestones land; keep the layer boundaries):
+Planned for M4 (add folders and files as the milestone lands; keep the layer boundaries):
 
-- `Services/PhaseService.cs`, `Services/TaskService.cs`, and their service tests; apply task ordering rules when preparing task lists.
-- `Components/Phases/` phase section and form; `Components/Tasks/` quick-add, independent tasks panel, task list/row/form.
-- Extend the dashboard with quick-add and the Independent tasks panel, and the project page with Phases and Unphased tasks sections, building on the M2 status summary, cards, header, and progress display rather than layering duplicate presentations beside them.
+- Quick-add and Independent tasks panel components in `Components/Tasks/` (reusing task rows and the shared task form where applicable), plus their service/UI integration checks.
+- Extend the dashboard with quick-add and the Independent tasks panel, building on the M2 status summary and cards rather than layering duplicate presentations beside them. No migration is expected; the existing entities and relationships already cover independent tasks.
 
 - One route/page per screen: dashboard and project page. Task create/edit and project create/edit can be inline forms, expandable panels, or simple dedicated views; no separate Tasks page exists.
 - Shared components keep task rows, badges, forms, and confirmation consistent across screens.
@@ -136,7 +151,7 @@ Planned for M3–M4 (add folders and files as those milestones land; keep the la
 - **Database location:** `App_Data/devtracker.db` relative to the web project's content root. Ensure the directory exists before opening the database. The whole `App_Data/` directory is gitignored.
 - **Migrations:** Initial migration committed under `Data/Migrations/`. The app applies pending migrations automatically at startup, so a fresh clone runs with `dotnet run`. Local data reset = delete the database file(s) and restart.
 - **Context lifetime:** Register `IDbContextFactory<AppDbContext>` and create a short-lived context per service operation (`await using`). Do not share a tracked DbContext across a Blazor Server circuit; this avoids concurrent-operation errors and stale tracked state.
-- **Queries:** Use async EF Core methods. Use `AsNoTracking` for read-only queries. Compute card counts and task totals in queries or small read models rather than loading unrelated graphs; the data set is small, so clarity comes first.
+- **Queries:** Use async EF Core methods. Use `AsNoTracking` for read-only queries. Compute card counts and task totals in queries or small read models rather than loading unrelated graphs; the data set is small, so clarity comes first. SQLite cannot `ORDER BY` `DateTimeOffset` columns, so `PhaseService.ListByProjectAsync` and `TaskService.ListByProjectAsync` fetch the project's rows and apply creation-time tie-breakers (and task due-date/done ordering) in memory. Do not translate those orderings into SQL.
 - **Writes:** Services load/validate/modify/save within one short-lived context. Cascade deletes are declared in the model; confirmation counts are queried before deletion from the same database.
 - **Derived values:** Effective status and progress are calculated at read/display time and never stored as columns. There are no triggers, views, or background jobs.
 - **Timestamps:** `CreatedAt` / `UpdatedAt` are UTC timestamps set by the service; business dates use `DateOnly` (local, date-only).
@@ -148,13 +163,14 @@ Planned for M3–M4 (add folders and files as those milestones land; keep the la
 - **Progress:** `ProjectProgress` computes completed and total task counts (and percent/fraction for display) from the project's tasks. The rule for inclusion/exclusion is documented in [DATA_MODEL.md](DATA_MODEL.md#4-derived-rules) and tested independently.
 - **Validation:** Services reject invalid input with clear messages, including every rule in [DATA_MODEL.md](DATA_MODEL.md#6-validation-rules). Blazor forms validate the same fields early for usability, but service validation is the authority.
 - **Deletion counts and cascades:** Services expose counts for the confirmation step, then execute the delete in one operation. Cascades are enforced by EF Core/SQLite configuration; tests verify both the counts and the resulting rows.
-- **Ordering:** Dashboard card order and task list ordering are deterministic and specified in [DATA_MODEL.md](DATA_MODEL.md#5-ordering-rules). Apply them consistently when preparing data for components.
+- **Task placement:** `PhaseService` enforces required names and that a phase's project exists. `TaskService` validates titles, priorities, optional project existence, and that any phase exists and belongs to the task's project. The task form clears the phase whenever the project changes and loads only that project's phases; the service independently rejects any mismatched or project-less phase so the invariant holds even if the UI is bypassed.
+- **Ordering:** Dashboard card order and task list ordering are deterministic and specified in [DATA_MODEL.md](DATA_MODEL.md#5-ordering-rules). Apply them consistently when preparing data for components. Phases use `CreatedAt` then `Id`; tasks use done state, due date (no date last), `CreatedAt`, then `Id`. Services return ordered lists so components only group/filter for display.
 
 ## 8. UI flow and state
 
 - **Routes:** `/` renders the dashboard; `/projects/{ProjectId:int}` renders a project page. Unknown project IDs show a not-found state with a link back to the dashboard.
 - **Dashboard load:** Load projects with task counts, compute progress and effective status, compute five status counts, order cards, and load independent tasks. Present sections per [UX.md](UX.md).
-- **Project page load:** Load the project, its phases in creation order, and its tasks grouped by phase/unphased; compute effective status and progress; show the header and sections.
+- **Project page load:** Load the project summary (project + owned task counts/progress), its phases in creation order, and all its tasks in task-list order; group tasks into each phase's list and the unphased list; compute effective status and show the header and sections. Per-list **Show completed** state lives in `ProjectPage` and resets when the page loads. After any phase/task mutation, reload the same data through the services so header progress, lists, ordering, and empty states refresh together.
 - **Mutations:** After create/update/delete/toggle, reload the data needed by the current page so counts, ordering, and visibility stay correct. Do not rely on manually patching several pieces of derived UI state.
 - **Forms:** Use Blazor `EditForm` + data annotations for field-level UX (required fields, date order, etc.). Disable the submit button while saving to prevent duplicates. Show service errors inside the form and keep entered values.
 - **Quick-add:** A focused form that calls the task service with defaults, clears the inputs, resets project/phase selections, and returns focus to the title input. Full behavior is in [UX.md](UX.md#33-quick-add-task-form).
