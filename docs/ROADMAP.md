@@ -8,7 +8,8 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 |---|---|
 | Documentation | **Complete** — 29 Dec 2026 |
 | M0 Setup | **Complete** — 29 Dec 2026 (planned for 30 Dec) |
-| Current milestone | **M1 — Project foundation** (next; planned 31 Dec 2026 – 2 Jan 2027) |
+| M1 Project foundation | **Complete** — 29 Dec 2026 (planned 31 Dec 2026 – 2 Jan 2027) |
+| Current milestone | **M2 — Dashboard and effective status** (next; planned 3–4 Jan 2027) |
 | Working end-to-end slice | Due **Sunday 10 Jan 2027** |
 | v1 release | Target **Friday 15 Jan 2027** |
 | Contingency | Weekend 16–17 Jan 2027 |
@@ -20,8 +21,8 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 |---|---|---:|---|---|
 | Documentation | 29 Dec 2026 | Done | **Complete** | Docs, README, license, `.gitignore` |
 | M0 Setup | 29 Dec 2026 | 2–3 h | **Complete** | Scaffolded solution, packages, git baseline, public repo |
-| M1 Project foundation | 31 Dec 2026 – 2 Jan 2027 | 5–7 h | Next | Entities, database, project service and CRUD UI, initial tests |
-| M2 Dashboard | 3–4 Jan 2027 | 4–6 h | Planned | Status counts, project cards, effective status, ordering, navigation |
+| M1 Project foundation | 29 Dec 2026 (planned 31 Dec 2026 – 2 Jan 2027) | 5–7 h | **Complete** | Entities, database, project service and CRUD UI, initial tests |
+| M2 Dashboard | 3–4 Jan 2027 | 4–6 h | Next | Status counts, project cards, effective status, ordering, navigation |
 | M3 Phases and project tasks | 5–8 Jan 2027 | 8–12 h | Planned | Phase/task CRUD, unphased tasks, cascades, progress |
 | M4 Quick-add and independent tasks | 9–10 Jan 2027 | 4–6 h | Planned | Quick-add, Independent tasks panel; **working end-to-end slice** |
 | M5 Hardening | 11–13 Jan 2027 | 6–9 h | Planned | Edge cases, tests, accessibility and UI polish |
@@ -41,23 +42,23 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 - [x] Initialize git on `main`, commit docs and scaffold, create the public GitHub repository at <https://github.com/dave0x1/dev-project-tracker>, push `main`, and confirm `.gitignore` excludes `bin/`, `obj/`, `App_Data/`, and database files
 - [x] Update README status, AGENTS commands/layout, and tick this milestone
 
-**Result:** Baseline build, test, and localhost run verified on 29 Dec 2026; initial commits pushed to the public repository. The app still serves the stock Blazor template until M1–M3 land.
+**Result:** Baseline build, test, and localhost run verified on 29 Dec 2026; initial commits pushed to the public repository. At M0 completion the app served the stock Blazor template; M1 later replaced the template pages with project CRUD pages.
 
-## M1 — Project foundation (31 Dec 2026 – 2 Jan 2027 · 5–7 h)
+## M1 — Project foundation (completed 29 Dec 2026 · planned 31 Dec 2026 – 2 Jan 2027 · 5–7 h)
 
-- [ ] Implement `Project`, `Phase`, `TaskItem`, `ProjectStatus`, `TaskPriority`, and `AppDbContext` with the relationships, indexes, and explicit delete cascades from [DATA_MODEL.md](DATA_MODEL.md)
-- [ ] Generate and commit the initial EF Core migration; ensure `App_Data/` is created and migrations are applied at startup
-- [ ] Implement `ProjectService` with create, read/list, update, and delete; enforce project name, status, and date validation; return cascade counts for delete confirmation
-- [ ] Build project forms (create/edit) and basic project delete flow; prove data persists in SQLite across restart
-- [ ] Add SQLite-backed service tests for project validation, save/read, date rules, and delete confirmation counts
-- [ ] Update docs and tick this milestone
+- [x] Implement `Project`, `Phase`, `TaskItem`, `ProjectStatus` (with `EffectiveProjectStatus`), `TaskPriority`, and `AppDbContext` with required/optional relationships, integer enum mapping, indexes (`Phase(ProjectId, CreatedAt)`, task foreign keys), and explicit delete cascades from [DATA_MODEL.md](DATA_MODEL.md)
+- [x] Generate and commit the `InitialCreate` migration under `Data/Migrations/`; create `App_Data/` and apply pending migrations at startup through `IDbContextFactory<AppDbContext>`
+- [x] Implement `ProjectService` with list, get, create, update, delete, and delete-summary counts; trim/normalize fields; reject blank names, undefined statuses, and proposed end dates before start dates; return clear not-found outcomes
+- [x] Register `TimeProvider` with a single `GetLocalToday()` helper for the create form's default start date; build inline create/edit `ProjectForm`, basic `ProjectPage`, and shared `DeleteConfirmation`; replace template pages with a provisional dashboard project list
+- [x] Add SQLite-backed tests for project validation, save/read, date rules, update not-found, delete counts, project cascade behavior (independent and other-project tasks untouched), and local-date helper behavior
+- [x] Verify build and tests, browser walkthrough (create, validation, edit, delete cancel/confirm, missing project), and data persistence across an app restart; update docs and tick this milestone
 
-**Exit criteria:** Projects can be created, edited, and deleted with validation; data survives an app restart; project service tests pass.
+**Result:** Project CRUD with validation is usable through the provisional dashboard list and each project page, and data persists in `App_Data/devtracker.db` across restarts. Effective status, dashboard cards/counts, phases/tasks, and quick-add remain for M2–M4.
 
 ## M2 — Dashboard and effective status (3–4 Jan 2027 · 4–6 h)
 
 - [ ] Implement `ProjectStatusCalculator` as a pure function of manual status, proposed end date, and explicit `today`; add truth-table and boundary tests (end date today vs. next day, Paused and Done precedence, no end date)
-- [ ] Register `TimeProvider` and add a single helper for today's local date; ensure no scattered `DateTime.Today` calls
+- [ ] Use the `TimeProvider`-backed today helper for effective status in the dashboard and project page; keep clock access centralized with no scattered `DateTime.Today` calls
 - [ ] Implement `ProjectProgress` calculation helper with unit tests for zero tasks and percentage bounds
 - [ ] Build the dashboard with the five status count tiles, project cards (all required content), specified card ordering, no-projects empty state, and card navigation
 - [ ] Build/complete the project page header with status badge, Behind explanation note, dates, progress display, edit/delete actions, and not-found state

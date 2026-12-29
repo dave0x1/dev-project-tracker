@@ -233,3 +233,4 @@ There are no soft deletes, archives, or undo in v1.
 - Effective status and progress are computed in code; the database stores only source values.
 - No concurrency tokens, row versions, or multi-user isolation exist. The app is intentionally single-user/local.
 - Tests use the SQLite provider with a shared open in-memory connection so foreign keys, cascades, and query behavior match the real database.
+- The `InitialCreate` migration creates `Projects`, `Phases`, and `Tasks` with integer enum columns, date-only text columns, cascading foreign keys, and indexes on `Phases(ProjectId, CreatedAt)`, `Tasks(ProjectId)`, and `Tasks(PhaseId)`.

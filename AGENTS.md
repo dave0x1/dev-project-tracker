@@ -9,18 +9,21 @@ Use the documentation in this order:
 1. [PROJECT.md](PROJECT.md) — product scope, requirements, and acceptance criteria. The v1 scope is frozen.
 2. [docs/UX.md](docs/UX.md) — required screen behavior and interaction details.
 3. [docs/DATA_MODEL.md](docs/DATA_MODEL.md) — entities, validation, deletion, status, and ordering rules.
-4. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — technical design and planned code layout.
+4. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — technical design and solution layout.
 5. [docs/ROADMAP.md](docs/ROADMAP.md) — current milestone and task checklist.
 
 If two documents conflict, stop and surface the conflict instead of choosing silently. Update the affected docs together with any approved behavior change.
 
 ## Current state
 
-- **Documentation and Milestone 0 (setup) are complete** (29 December 2026). The next step is **Milestone 1 — Project foundation** in [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Documentation, Milestone 0 (setup), and Milestone 1 (project foundation) are complete** (29 December 2026). The next step is **Milestone 2 — Dashboard and effective status** in [docs/ROADMAP.md](docs/ROADMAP.md).
 - The solution `DevProjectTracker.sln` contains `src/DevProjectTracker` (Blazor Web App, Interactive Server, global interactivity) and `tests/DevProjectTracker.Tests` (xUnit, project reference to the web app).
-- The app currently serves the stock Blazor template pages (Home, Counter, Weather, Error, NotFound). M1–M3 replace them with the feature folders and screens described in the docs.
-- EF Core SQLite and Design `10.0.16` are referenced; `dotnet-ef` `10.0.16` is pinned in `.config/dotnet-tools.json`. No `AppDbContext`, migration, or `App_Data/` exists yet; those arrive in M1.
-- .NET SDK 10.0.116 is installed in WSL. Baseline `dotnet build`, `dotnet test`, and `dotnet run` were verified on 29 December 2026.
+- M1 implemented the domain entities, `AppDbContext`, the committed `InitialCreate` migration, `ProjectService`, and project create/edit/delete pages. `Program.cs` creates `App_Data/` and applies pending migrations at startup; the SQLite file is at `src/DevProjectTracker/App_Data/devtracker.db`.
+- The current UI is intentionally partial: `Dashboard.razor` is a provisional project list with an inline create form, and `ProjectPage.razor` has basic project details, edit, and delete confirmation with cascade counts. Effective status/Behind, dashboard counts and cards, phases, tasks, and quick-add arrive in M2–M4; do not treat the current dashboard as the final [UX.md](docs/UX.md) dashboard.
+- `TimeProvider` and the single `GetLocalToday()` helper are already registered/implemented (pulled into M1 for the create form's default start date). M2 adds `ProjectStatusCalculator`, `ProjectProgress`, and uses the helper for effective status.
+- EF Core SQLite and Design `10.0.16` are referenced; `dotnet-ef` `10.0.16` is pinned in `.config/dotnet-tools.json` and is usable from the repo root.
+- Tests are SQLite-backed (shared open in-memory connection, migrations applied) and cover project validation, save/read, date rules, delete counts, cascade behavior, and the local-date helper. No EF InMemory provider is used.
+- .NET SDK 10.0.116 is installed in WSL. M1 build, tests, browser walkthrough (including create/edit/delete and restart persistence), and migration startup were verified on 29 December 2026.
 
 ## Non-negotiables
 
@@ -46,33 +49,60 @@ Blazor components/pages  →  services (validation + business rules)  →  EF Co
 
 ## Solution layout
 
-Milestone 0 layout:
+After Milestone 1:
 
 ```text
 .config/
-  dotnet-tools.json            # dotnet-ef 10.0.16 local tool
+  dotnet-tools.json              # dotnet-ef 10.0.16 local tool
 DevProjectTracker.sln
 src/DevProjectTracker/
-  DevProjectTracker.csproj     # EF Core Sqlite + Design 10.0.16
-  Program.cs
-  appsettings.json
-  appsettings.Development.json
-  Properties/launchSettings.json   # HTTP profile: http://localhost:5025
+  DevProjectTracker.csproj       # EF Core Sqlite + Design 10.0.16
+  Program.cs                     # DI, App_Data DB path, startup migrations
+  appsettings.json, appsettings.Development.json
+  Properties/launchSettings.json # HTTP profile: http://localhost:5025
   Components/
     App.razor, Routes.razor, _Imports.razor
-    Layout/                    # MainLayout, NavMenu, ReconnectModal
-    Pages/                     # Stock template pages (to be replaced)
-  wwwroot/                     # Bootstrap assets, app.css, favicon
+    Layout/                      # MainLayout, NavMenu, ReconnectModal
+    Pages/
+      Dashboard.razor            # / (provisional project list + create form)
+      ProjectPage.razor          # /projects/{ProjectId:int}
+      Error.razor, NotFound.razor
+    Projects/
+      ProjectForm.razor
+      ProjectFormModel.cs
+    Shared/
+      DeleteConfirmation.razor
+      DateDisplay.cs
+  Domain/
+    Project.cs, Phase.cs, TaskItem.cs
+    ProjectStatus.cs             # ProjectStatus, EffectiveProjectStatus, TaskPriority
+    ProjectStatusLabels.cs
+  Data/
+    AppDbContext.cs
+    Migrations/                  # InitialCreate + snapshot (committed, generated)
+  Services/
+    ProjectService.cs
+    ServiceValidationException.cs
+    ServiceNotFoundException.cs
+    TimeProviderExtensions.cs    # GetLocalToday()
+    Models/
+      ProjectInput.cs
+      ProjectDeleteSummary.cs
+  wwwroot/                       # Bootstrap assets, app.css, favicon
+  App_Data/                      # runtime only, gitignored
 tests/DevProjectTracker.Tests/
   DevProjectTracker.Tests.csproj
-  UnitTest1.cs                 # Placeholder; replaced by Domain/ and Services/ tests
+  Services/
+    ProjectServiceTests.cs
+    TimeProviderExtensionsTests.cs
+    TestSupport.cs               # shared in-memory SQLite DB + fake clock
 ```
 
-The target feature layout (`Domain/`, `Data/`, `Services/`, feature component folders, `Dashboard.razor`, `ProjectPage.razor`, and test folders) is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-planned-solution-layout). Add those folders as M1–M3 land, replacing template pages rather than layering features beside them. Keep this section updated when the structure changes.
+M2–M4 add `Domain/ProjectStatusCalculator.cs`, `Domain/ProjectProgress.cs`, `Services/PhaseService.cs`, `Services/TaskService.cs`, `Components/Projects/` card and badge, `Components/Phases/`, `Components/Tasks/`, and `tests/.../Domain/`. The full current tree and the remaining planned files are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout). Replace the provisional M1 dashboard/project-page presentation rather than layering features beside it. Keep this section updated when the structure changes.
 
 ## Commands
 
-Verified in Milestone 0 from the repository root. Update README and this section if commands change.
+Verified in Milestones 0–1 from the repository root. Update README and this section if commands change.
 
 ```bash
 # Build everything
@@ -93,9 +123,9 @@ dotnet ef migrations add <MigrationName> --project src/DevProjectTracker
 
 - `dotnet run --project src/DevProjectTracker` uses the HTTP launch profile at <http://localhost:5025> (Development environment, no HTTPS redirection).
 - `dotnet-ef` 10.0.16 (matching EF Core) is pinned as a local tool in `.config/dotnet-tools.json`, so no global tool install is required.
-- No `AppDbContext` or migration exists yet. The migration command becomes usable in M1; from then on, migrations are applied automatically at app startup.
-- To reset local data later, stop the app and delete `src/DevProjectTracker/App_Data/devtracker.db*` (never a tracked file).
-- Update README and this section if scaffolding changes these commands.
+- The migration command is live (for example `dotnet ef migrations add AddPhases --project src/DevProjectTracker --output-dir Data/Migrations`). Commit generated migrations; never hand-edit them.
+- Migrations are applied automatically at app startup, and `src/DevProjectTracker/App_Data/` is created if missing. To reset local data, stop the app and delete `src/DevProjectTracker/App_Data/devtracker.db*` (never a tracked file).
+- Update README and this section if commands or structure change.
 
 ## Coding conventions
 

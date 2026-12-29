@@ -55,70 +55,66 @@ Blazor pages/components  →  Services  →  EF Core / AppDbContext  →  SQLite
 
 Dependency direction is always inward: components depend on services; services depend on domain/data; domain has no outward dependencies.
 
-## 5. Planned solution layout
+## 5. Solution layout
 
-Milestone 0 created the solution and both projects. The feature folders and files below are the target layout as M1–M3 land; file names are a guide, so keep the layer boundaries if details change. Update [AGENTS.md](../AGENTS.md) when the real layout differs.
+Milestones 0–1 created the solution, data layer, project service, and project CRUD UI. The layout now:
 
 ```text
+.config/
+  dotnet-tools.json                 # dotnet-ef 10.0.16 local tool
 DevProjectTracker.sln
 src/
   DevProjectTracker/
-    DevProjectTracker.csproj
-    Program.cs
+    DevProjectTracker.csproj        # EF Core Sqlite + Design 10.0.16
+    Program.cs                      # DI, App_Data DB path, startup migrations
+    appsettings.json, appsettings.Development.json
+    Properties/launchSettings.json  # HTTP profile: http://localhost:5025
     Components/
-      App.razor
-      Routes.razor
-      _Imports.razor
+      App.razor, Routes.razor, _Imports.razor
       Layout/
-        MainLayout.razor
-        NavMenu.razor
+        MainLayout.razor, NavMenu.razor, ReconnectModal.razor
       Pages/
-        Dashboard.razor             # route: /
+        Dashboard.razor             # route: / (provisional project list + create form)
         ProjectPage.razor           # route: /projects/{ProjectId:int}
-        NotFound.razor
+        Error.razor, NotFound.razor
       Projects/
-        ProjectCard.razor
         ProjectForm.razor
-        ProjectStatusBadge.razor
-      Phases/
-        PhaseSection.razor
-        PhaseForm.razor
-      Tasks/
-        QuickAddTaskForm.razor
-        IndependentTasksPanel.razor
-        TaskList.razor
-        TaskRow.razor
-        TaskForm.razor
+        ProjectFormModel.cs
       Shared/
-        DeleteConfirmation.razor    # inline or dialog-style confirmation
+        DeleteConfirmation.razor    # inline confirmation panel
+        DateDisplay.cs
     Domain/
-      Project.cs
-      Phase.cs
-      TaskItem.cs
-      ProjectStatus.cs              # stored status + effective status + priority enums
-      ProjectStatusCalculator.cs
-      ProjectProgress.cs
+      Project.cs, Phase.cs, TaskItem.cs
+      ProjectStatus.cs              # ProjectStatus, EffectiveProjectStatus, TaskPriority
+      ProjectStatusLabels.cs
     Data/
       AppDbContext.cs
-      Migrations/                   # generated, committed
+      Migrations/                   # generated, committed (InitialCreate)
     Services/
       ProjectService.cs
-      PhaseService.cs
-      TaskService.cs
       ServiceValidationException.cs
-      Models/                       # small read models if needed (e.g., card/progress data)
+      ServiceNotFoundException.cs
+      TimeProviderExtensions.cs     # GetLocalToday()
+      Models/
+        ProjectInput.cs
+        ProjectDeleteSummary.cs
+    wwwroot/                        # Bootstrap assets, app.css, favicon
     App_Data/                       # runtime only, gitignored
 tests/
   DevProjectTracker.Tests/
     DevProjectTracker.Tests.csproj
-    Domain/
-      ProjectStatusCalculatorTests.cs
-      ProjectProgressTests.cs
     Services/
       ProjectServiceTests.cs
-      PhaseServiceTests.cs
-      TaskServiceTests.cs
+      TimeProviderExtensionsTests.cs
+      TestSupport.cs                # SQLite in-memory database + fake clock
 ```
+
+Planned for M2–M4 (add folders and files as those milestones land; keep the layer boundaries):
+
+- `Domain/ProjectStatusCalculator.cs`, `Domain/ProjectProgress.cs`, and `tests/DevProjectTracker.Tests/Domain/` tests.
+- `Services/PhaseService.cs`, `Services/TaskService.cs`, and their service tests.
+- `Components/Projects/ProjectCard.razor` and `ProjectStatusBadge.razor`; `Components/Phases/` phase section and form; `Components/Tasks/` quick-add, independent tasks panel, task list/row/form.
+- Expanded dashboard sections (counts, quick-add, independent tasks, project cards) and project page sections (full header, phases, unphased tasks), replacing the provisional M1 presentation rather than layering beside it.
 
 - One route/page per screen: dashboard and project page. Task create/edit and project create/edit can be inline forms, expandable panels, or simple dedicated views; no separate Tasks page exists.
 - Shared components keep task rows, badges, forms, and confirmation consistent across screens.

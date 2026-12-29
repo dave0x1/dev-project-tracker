@@ -2,7 +2,7 @@
 
 **A local, single-user dashboard for organizing development projects and the ad-hoc tasks around them — built end to end in C#.**
 
-> **Project status:** Milestone 0 (setup) is complete. The solution builds, tests, and runs the stock Blazor template; feature work starts with Milestone 1. See the [Roadmap](docs/ROADMAP.md).
+> **Project status:** Milestones 0–1 are complete. Projects can be created, edited, and deleted with validation and SQLite persistence. The dashboard is still a provisional project list; effective status, status counts, phases, tasks, and quick-add arrive in Milestones 2–4. See the [Roadmap](docs/ROADMAP.md).
 
 **Repository:** <https://github.com/dave0x1/dev-project-tracker>
 
@@ -31,7 +31,7 @@ The full scope and acceptance criteria are in [PROJECT.md](PROJECT.md).
 
 ## Screenshots
 
-Screenshots will be added once the dashboard and project pages are working.
+Screenshots will be added in Milestone 6 once the dashboard and project pages are complete.
 
 ## Tech stack
 
@@ -40,12 +40,12 @@ Screenshots will be added once the dashboard and project pages are working.
 | Language / runtime | C# on .NET 10 LTS |
 | UI | Blazor Web App with Interactive Server rendering, Bootstrap styling |
 | Data | EF Core + SQLite with migrations |
-| Tests | xUnit |
+| Tests | xUnit — pure rule tests plus SQLite-backed service tests |
 | Hosting | Local only — runs with `dotnet run`, viewed in a browser at localhost |
 
 ## Getting started
 
-The solution builds and runs. Until feature work lands in Milestones 1–3, the app serves the stock Blazor template pages.
+The app runs locally with SQLite persistence. Milestone 1 delivers project CRUD; the full dashboard and task features are still being built in Milestones 2–4.
 
 ### Prerequisites
 
@@ -65,7 +65,7 @@ dotnet run --project src/DevProjectTracker
 
 Open <http://localhost:5025>, the URL configured in `src/DevProjectTracker/Properties/launchSettings.json`.
 
-Persistence lands in Milestone 1. The SQLite database will be created automatically at `App_Data/devtracker.db` inside the web project and is ignored by git; deleting that file will reset local data.
+The SQLite database is created automatically at `src/DevProjectTracker/App_Data/devtracker.db` on first run, with EF Core migrations applied at startup. It is ignored by git. To reset local data, stop the app and delete `src/DevProjectTracker/App_Data/devtracker.db*`.
 
 ### Build and test
 
@@ -73,6 +73,8 @@ Persistence lands in Milestone 1. The SQLite database will be created automatica
 dotnet build DevProjectTracker.sln
 dotnet test DevProjectTracker.sln
 ```
+
+The test suite currently covers project validation, save/read behavior, date rules, delete confirmation counts, cascade deletion, and the local-date helper, using xUnit with SQLite-backed service tests.
 
 ### Development tools
 
@@ -84,7 +86,7 @@ EF Core migrations use the `dotnet-ef` 10.0.16 tool pinned in `.config/dotnet-to
 |---|---|
 | [PROJECT.md](PROJECT.md) | Product scope, requirements, acceptance criteria, and constraints |
 | [AGENTS.md](AGENTS.md) | Rules and workflow for coding agents and contributors |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Technical design, layers, and planned code layout |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Technical design, layers, and solution layout |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Entities, relationships, validation, deletion, and derived rules |
 | [docs/UX.md](docs/UX.md) | Screen-by-screen behavior and interaction details |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones, estimates, release checklist, and post-v1 ideas |
@@ -92,7 +94,7 @@ EF Core migrations use the `dotnet-ef` 10.0.16 tool pinned in `.config/dotnet-to
 
 ## Repository layout
 
-Milestone 0 created the solution, web project, test project, and local tool manifest. Feature folders (`Domain/`, `Data/`, `Services/`, and feature components) are added as Milestones 1–3 land; see the target structure in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-planned-solution-layout).
+Milestones 0–1 created the solution, web and test projects, local tool manifest, domain entities, database context and migration, project service, and project CRUD pages. Dashboard status logic, phases, tasks, and quick-add are added in Milestones 2–4; see the current tree and planned additions in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout).
 
 ```text
 .
@@ -101,8 +103,13 @@ Milestone 0 created the solution, web project, test project, and local tool mani
 ├── docs/
 ├── src/
 │   └── DevProjectTracker/
+│       ├── Components/
+│       ├── Data/
+│       ├── Domain/
+│       └── Services/
 ├── tests/
 │   └── DevProjectTracker.Tests/
+│       └── Services/
 ├── DevProjectTracker.sln
 ├── README.md
 ├── PROJECT.md
