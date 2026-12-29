@@ -16,16 +16,16 @@ If two documents conflict, stop and surface the conflict instead of choosing sil
 
 ## Current state
 
-- **Documentation and Milestones 0–3 are complete** (29 December 2026). The next step is **Milestone 4 — Quick-add and independent tasks** in [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Documentation and Milestones 0–4 are complete** (29 December 2026; working end-to-end slice reached). The next step is **Milestone 5 — Hardening** in [docs/ROADMAP.md](docs/ROADMAP.md), then M6 docs and release.
 - The solution `DevProjectTracker.sln` contains `src/DevProjectTracker` (Blazor Web App, Interactive Server, global interactivity) and `tests/DevProjectTracker.Tests` (xUnit, project reference to the web app).
 - M1 implemented the domain entities, `AppDbContext`, the committed `InitialCreate` migration, `ProjectService`, and project create/edit/delete pages. `Program.cs` creates `App_Data/` and applies pending migrations at startup; the SQLite file is at `src/DevProjectTracker/App_Data/devtracker.db`.
 - M2 added pure domain helpers `ProjectStatusCalculator`, `ProjectProgress`, and `ProjectDashboard`, the `ProjectSummary` read model with `ProjectService.ListSummariesAsync`/`GetSummaryAsync`, dashboard effective-status tiles and ordered project cards, shared `ProjectStatusBadge`/`ProjectProgressDisplay` components, and the project page header with the Behind explanation note. The edit form also notes when a project currently displays as Behind.
 - M3 added `PhaseService` and `TaskService` with input/delete-summary models, `TaskPriorityLabels`, and inline project-page components: `Components/Phases/PhaseForm`, `Components/Tasks/TaskForm`/`TaskRow`, and the Phases and Unphased tasks sections in `ProjectPage.razor`. The project page supports phase and task create/edit/delete, immediate done toggling, per-list **Show completed** toggles, move-between-placement editing, and accurate task/phase/project delete confirmations that refresh progress.
-- The current UI is intentionally partial: `Dashboard.razor` has the header/create form, five status count tiles, and ordered project cards or empty state; quick-add and the Independent tasks panel arrive in M4. `ProjectPage.razor` has the header (badge, Behind note, dates, progress), edit, delete, not-found state, and the complete M3 Phases and Unphased tasks sections. Do not treat the current screens as the complete [UX.md](docs/UX.md) screens until M4 lands.
+- M4 completed the dashboard: `Dashboard.razor` composes the five status count tiles, `Components/Tasks/QuickAddForm.razor` (title-focused on load and after add, Enter submit, optional project and dependent phase select, reset, validation/service errors preserving inputs), `Components/Tasks/IndependentTasksPanel.razor` (shared rows, immediate done toggle, per-panel **Show completed** off on load, shared task form editing, confirmed deletes, empty states), and ordered project cards or the no-projects empty state. `TaskService.ListIndependentAsync` returns independent tasks in the shared task-list order. The shared task form moves tasks between independent, unphased, and phased placement from either the dashboard panel or project page. The v1 screens and flows in [UX.md](docs/UX.md) are now implemented; remaining work is M5 hardening and M6 release.
 - `TimeProvider` and the single `GetLocalToday()` helper are used by the dashboard, project page, and project form for today's local date; task/phase services use `TimeProvider.GetUtcNow()` for timestamps. Keep clock access centralized with no scattered `DateTime.Today` calls. Effective status is recalculated when pages load or reload.
 - EF Core SQLite and Design `10.0.16` are referenced; `dotnet-ef` `10.0.16` is pinned in `.config/dotnet-tools.json` and is usable from the repo root.
-- Tests include pure domain tests (effective status truth table/boundary, progress zero-task and percentage bounds, dashboard ordering and counts) and SQLite-backed tests (shared open in-memory connection, migrations applied) for project/phase/task validation and CRUD, task placement invariants and project-change phase resets, task ordering and done toggling, progress updates through task mutations, summary/progress inclusion and exclusion, delete counts, cascade behavior, and the local-date helper. No EF InMemory provider is used.
-- .NET SDK 10.0.116 is installed in WSL. M3 build, tests (111), browser walkthrough (phase/task CRUD, form preselection and validation, placement moves, per-list completed toggles, due-date ordering, delete confirmation counts and cascades, stale-record errors, dashboard refresh, restart persistence), and migration startup were verified on 29 December 2026. M2's status, progress, Behind, and ordering walkthrough was verified the same day.
+- Tests include pure domain tests (effective status truth table/boundary, progress zero-task and percentage bounds, dashboard ordering and counts) and SQLite-backed tests (shared open in-memory connection, migrations applied) for project/phase/task validation and CRUD, task placement invariants and project-change phase resets, quick-add placement defaults, task ordering (including independent tasks) and done toggling, progress updates through task mutations, summary/progress inclusion and exclusion, delete counts, cascade behavior, and the local-date helper. No EF InMemory provider is used.
+- .NET SDK 10.0.116 is installed in WSL. M4 build, tests (115), two-phase browser walkthrough (dashboard section order and focus, quick-add validation/project-phase dependency/Enter submit/reset/focus/service errors, independent panel editing/toggling/Show completed/delete/moves, placement changes from both surfaces, stale independent errors, restart persistence), and migration startup were verified on 29 December 2026. M2 and M3 walkthroughs were verified the same day.
 
 ## Non-negotiables
 
@@ -51,7 +51,7 @@ Blazor components/pages  →  services (validation + business rules)  →  EF Co
 
 ## Solution layout
 
-After Milestone 3:
+After Milestone 4:
 
 ```text
 .config/
@@ -82,6 +82,8 @@ src/DevProjectTracker/
       DeleteConfirmation.razor
       DateDisplay.cs
     Tasks/
+      QuickAddForm.razor
+      IndependentTasksPanel.razor
       TaskForm.razor
       TaskFormModel.cs
       TaskRow.razor
@@ -127,11 +129,11 @@ tests/DevProjectTracker.Tests/
     TestSupport.cs               # shared in-memory SQLite DB + fake clock
 ```
 
-M4 adds the dashboard quick-add and Independent tasks panel (reusing `TaskRow`/`TaskForm` and task service queries), plus their tests and UI integration checks. The full current tree and the remaining planned files are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout). Extend the existing dashboard/project-page presentation rather than layering duplicate presentations beside it. Keep this section updated when the structure changes.
+M5–M6 add no new product features or schema changes: they harden edge cases, expand tests and UI checks, finalize README/screenshots, and tag the release. The full current tree is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout). Keep this section updated when the structure changes.
 
 ## Commands
 
-Verified in Milestones 0–3 from the repository root. Update README and this section if commands change.
+Verified in Milestones 0–4 from the repository root. Update README and this section if commands change.
 
 ```bash
 # Build everything

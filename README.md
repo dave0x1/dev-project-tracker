@@ -2,7 +2,7 @@
 
 **A local, single-user dashboard for organizing development projects and the ad-hoc tasks around them — built end to end in C#.**
 
-> **Project status:** Milestones 0–3 are complete. Projects, phases, and tasks can be created, edited, and deleted with validation and SQLite persistence. The dashboard shows effective-status counts and ordered project cards with dates and progress, and each project page has phases, unphased tasks, task forms, per-list completed toggles, and accurate delete confirmations. Quick-add and the Independent tasks panel arrive in Milestone 4. See the [Roadmap](docs/ROADMAP.md).
+> **Project status:** Milestones 0–4 are complete, so the working end-to-end slice is in place. The dashboard has effective-status counts, quick-add task capture, the Independent tasks panel, and ordered project cards with dates and progress; each project page has phases, unphased tasks, shared task forms, per-list completed toggles, and accurate delete confirmations. Milestone 5 hardens edge cases and Milestone 6 adds final documentation, screenshots, and the `v1.0.0` release. See the [Roadmap](docs/ROADMAP.md).
 
 **Repository:** <https://github.com/dave0x1/dev-project-tracker>
 
@@ -45,7 +45,7 @@ Screenshots will be added in Milestone 6 once the dashboard and project pages ar
 
 ## Getting started
 
-The app runs locally with SQLite persistence. Milestone 3 delivers project, phase, and task management along with the status dashboard and project header; quick-add and the Independent tasks panel are being built in Milestone 4.
+The app runs locally with SQLite persistence. The working end-to-end slice is complete: project, phase, and task management, the status dashboard, quick-add, and the Independent tasks panel all work against the local database. Remaining milestones harden edge cases and finalize release documentation.
 
 ### Prerequisites
 
@@ -74,7 +74,7 @@ dotnet build DevProjectTracker.sln
 dotnet test DevProjectTracker.sln
 ```
 
-The test suite covers pure domain rules (effective status truth table and boundary, progress bounds and zero-task handling, dashboard ordering and counts) plus SQLite-backed service tests for project, phase, and task CRUD, validation, task placement invariants and project-change resets, completion toggling and task ordering, progress updates through task mutations, summary/progress queries, delete confirmation counts, cascade deletion, and the local-date helper.
+The test suite covers pure domain rules (effective status truth table and boundary, progress bounds and zero-task handling, dashboard ordering and counts) plus SQLite-backed service tests for project, phase, and task CRUD, validation, task placement invariants and project-change resets, quick-add placement defaults, completion toggling and task-list ordering (including independent tasks), progress updates through task mutations, summary/progress queries, delete confirmation counts, cascade deletion, and the local-date helper.
 
 ### Development tools
 
@@ -94,7 +94,7 @@ EF Core migrations use the `dotnet-ef` 10.0.16 tool pinned in `.config/dotnet-to
 
 ## Repository layout
 
-Milestones 0–3 created the solution, web and test projects, local tool manifest, domain entities and rule helpers, database context and migration, project/phase/task services and summary queries, project CRUD pages, the status dashboard with project cards, and the project page's phase and unphased task sections with shared task forms and rows. Quick-add and the Independent tasks panel are added in Milestone 4; see the current tree and planned additions in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout).
+Milestones 0–4 created the solution, web and test projects, local tool manifest, domain entities and rule helpers, database context and migration, project/phase/task services and summary queries, project CRUD pages, the status dashboard with quick-add, the Independent tasks panel and project cards, and the project page's phase and unphased task sections with shared task forms and rows. See the current tree in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout).
 
 ```text
 .

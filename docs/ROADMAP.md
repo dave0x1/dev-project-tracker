@@ -11,7 +11,8 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | M1 Project foundation | **Complete** — 29 Dec 2026 (planned 31 Dec 2026 – 2 Jan 2027) |
 | M2 Dashboard and effective status | **Complete** — 29 Dec 2026 (planned 3–4 Jan 2027) |
 | M3 Phases and project tasks | **Complete** — 29 Dec 2026 (planned 5–8 Jan 2027) |
-| Current milestone | **M4 — Quick-add and independent tasks** (next; planned 9–10 Jan 2027) |
+| M4 Quick-add and independent tasks | **Complete** — 29 Dec 2026 (planned 9–10 Jan 2027; working end-to-end slice reached) |
+| Current milestone | **M5 — Hardening** (next; planned 11–13 Jan 2027) |
 | Working end-to-end slice | Due **Sunday 10 Jan 2027** |
 | v1 release | Target **Friday 15 Jan 2027** |
 | Contingency | Weekend 16–17 Jan 2027 |
@@ -26,8 +27,8 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | M1 Project foundation | 29 Dec 2026 (planned 31 Dec 2026 – 2 Jan 2027) | 5–7 h | **Complete** | Entities, database, project service and CRUD UI, initial tests |
 | M2 Dashboard | 29 Dec 2026 (planned 3–4 Jan 2027) | 4–6 h | **Complete** | Status counts, project cards, effective status, ordering, navigation |
 | M3 Phases and project tasks | 29 Dec 2026 (planned 5–8 Jan 2027) | 8–12 h | **Complete** | Phase/task CRUD, unphased tasks, cascades, progress |
-| M4 Quick-add and independent tasks | 9–10 Jan 2027 | 4–6 h | Next | Quick-add, Independent tasks panel; **working end-to-end slice** |
-| M5 Hardening | 11–13 Jan 2027 | 6–9 h | Planned | Edge cases, tests, accessibility and UI polish |
+| M4 Quick-add and independent tasks | 29 Dec 2026 (planned 9–10 Jan 2027) | 4–6 h | **Complete** | Quick-add, Independent tasks panel; **working end-to-end slice** |
+| M5 Hardening | 11–13 Jan 2027 | 6–9 h | Next | Edge cases, tests, accessibility and UI polish |
 | M6 Docs and release | 14–15 Jan 2027 | 4–6 h | Planned | Screenshots, README final, fresh-clone check, `v1.0.0` |
 
 ## Documentation (complete — 29 Dec 2026)
@@ -82,16 +83,18 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 
 **Exit criteria:** Phases and project tasks work end-to-end from the project page; delete cascades and validation are covered by tests.
 
-## M4 — Quick-add, independent tasks, working slice (9–10 Jan 2027 · 4–6 h)
+## M4 — Quick-add, independent tasks, working slice (completed 29 Dec 2026 · planned 9–10 Jan 2027 · 4–6 h)
 
-- [ ] Build the dashboard quick-add form with title-only submit, optional project, dependent phase select, Enter submission, reset, focus return, validation, and error handling
-- [ ] Build the Independent tasks panel with rows, immediate done toggle, **Show completed**, empty states, edit, and delete
-- [ ] Ensure the shared task form works from the independent panel and project pages, including moving tasks between independent, unphased, and phased placement
-- [ ] Add service/UI integration checks for quick-add placement and independent-task progress exclusion
-- [ ] Run the working-slice browser walkthrough and record any gaps
-- [ ] Update docs and tick this milestone
+- [x] Build the dashboard quick-add form with title-only submit, optional project, dependent phase select, Enter submission, reset, focus return, validation, and error handling
+- [x] Build the Independent tasks panel with rows, immediate done toggle, **Show completed**, empty states, edit, and delete
+- [x] Ensure the shared task form works from the independent panel and project pages, including moving tasks between independent, unphased, and phased placement
+- [x] Add service/UI integration checks for quick-add placement and independent-task progress exclusion
+- [x] Run the working-slice browser walkthrough and record any gaps
+- [x] Update docs and tick this milestone
 
-**Working slice gate (Sunday 10 Jan 2027):** the app runs locally and a user can create projects, see them on the dashboard, manage phases and project tasks, quick-add a task, manage independent tasks, and reload with data persisted. All tests pass. Remaining work is limited to hardening and release tasks in M5–M6.
+**Result:** The dashboard now has the quick-add form (title-focused on load and after each add, Enter submits, optional project with a dependent phase select, full reset after success, validation and service errors preserve inputs) and the Independent tasks panel (shared task rows with immediate done toggling, per-panel **Show completed** off on load, shared task form for editing, confirmed deletes, and empty states). `TaskService.ListIndependentAsync` returns independent tasks in the shared task-list order; service tests cover quick-add placement defaults, independent ordering, progress exclusion, and moving independent tasks into projects (115 tests passing). The two-phase browser walkthrough passed with no console or page errors and no gaps recorded: projects, phases, project tasks, quick-add, independent tasks, placement moves, deletions, and restart persistence all work end to end.
+
+**Working slice gate (Sunday 10 Jan 2027):** the app runs locally and a user can create projects, see them on the dashboard, manage phases and project tasks, quick-add a task, manage independent tasks, and reload with data persisted. All tests pass. Remaining work is limited to hardening and release tasks in M5–M6. **Reached 29 December 2026.**
 
 ## M5 — Hardening (11–13 Jan 2027 · 6–9 h)
 

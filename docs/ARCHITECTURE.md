@@ -57,7 +57,7 @@ Dependency direction is always inward: components depend on services; services d
 
 ## 5. Solution layout
 
-Milestones 0–3 created the solution, data layer, project/phase/task services, pure status/progress/dashboard helpers, project CRUD UI, the status dashboard with project cards, and the project page's phase and task sections. The layout now:
+Milestones 0–4 created the solution, data layer, project/phase/task services, pure status/progress/dashboard helpers, project CRUD UI, the dashboard with quick-add, the Independent tasks panel and project cards, and the project page's phase and task sections. The layout now:
 
 ```text
 .config/
@@ -74,7 +74,7 @@ src/
       Layout/
         MainLayout.razor, NavMenu.razor, ReconnectModal.razor
       Pages/
-        Dashboard.razor             # route: / (status tiles, ordered project cards, create form)
+        Dashboard.razor             # route: / (status tiles, quick-add, independent panel, project cards, create form)
         ProjectPage.razor           # route: /projects/{ProjectId:int} (header, edit/delete, phases, unphased tasks)
         Error.razor, NotFound.razor
       Phases/
@@ -90,6 +90,8 @@ src/
         DeleteConfirmation.razor    # inline confirmation panel
         DateDisplay.cs
       Tasks/
+        QuickAddForm.razor          # dashboard title-first quick-add with optional project/phase
+        IndependentTasksPanel.razor # dashboard project-less task list, toggle, edit, delete
         TaskForm.razor              # shared full create/edit task form
         TaskFormModel.cs
         TaskRow.razor               # shared task row + immediate done checkbox
@@ -136,13 +138,10 @@ tests/
       TestSupport.cs                # SQLite in-memory database + fake clock
 ```
 
-Planned for M4 (add folders and files as the milestone lands; keep the layer boundaries):
-
-- Quick-add and Independent tasks panel components in `Components/Tasks/` (reusing task rows and the shared task form where applicable), plus their service/UI integration checks.
-- Extend the dashboard with quick-add and the Independent tasks panel, building on the M2 status summary and cards rather than layering duplicate presentations beside them. No migration is expected; the existing entities and relationships already cover independent tasks.
+M5–M6 add no new product features or schema changes; they harden edge cases, expand tests and UI checks, finalize documentation and screenshots, and tag the release. Keep the layer boundaries when making fixes.
 
 - One route/page per screen: dashboard and project page. Task create/edit and project create/edit can be inline forms, expandable panels, or simple dedicated views; no separate Tasks page exists.
-- Shared components keep task rows, badges, forms, and confirmation consistent across screens.
+- Shared components keep task rows, badges, forms, and confirmation consistent across screens; `QuickAddForm` and `IndependentTasksPanel` reuse `TaskRow`, `TaskForm`, and `DeleteConfirmation`.
 - No global state container. Each page loads what it needs and reloads affected data after changes.
 
 ## 6. Data access and persistence
@@ -151,7 +150,7 @@ Planned for M4 (add folders and files as the milestone lands; keep the layer bou
 - **Database location:** `App_Data/devtracker.db` relative to the web project's content root. Ensure the directory exists before opening the database. The whole `App_Data/` directory is gitignored.
 - **Migrations:** Initial migration committed under `Data/Migrations/`. The app applies pending migrations automatically at startup, so a fresh clone runs with `dotnet run`. Local data reset = delete the database file(s) and restart.
 - **Context lifetime:** Register `IDbContextFactory<AppDbContext>` and create a short-lived context per service operation (`await using`). Do not share a tracked DbContext across a Blazor Server circuit; this avoids concurrent-operation errors and stale tracked state.
-- **Queries:** Use async EF Core methods. Use `AsNoTracking` for read-only queries. Compute card counts and task totals in queries or small read models rather than loading unrelated graphs; the data set is small, so clarity comes first. SQLite cannot `ORDER BY` `DateTimeOffset` columns, so `PhaseService.ListByProjectAsync` and `TaskService.ListByProjectAsync` fetch the project's rows and apply creation-time tie-breakers (and task due-date/done ordering) in memory. Do not translate those orderings into SQL.
+- **Queries:** Use async EF Core methods. Use `AsNoTracking` for read-only queries. Compute card counts and task totals in queries or small read models rather than loading unrelated graphs; the data set is small, so clarity comes first. SQLite cannot `ORDER BY` `DateTimeOffset` columns, so `PhaseService.ListByProjectAsync` and `TaskService.ListByProjectAsync`/`ListIndependentAsync` fetch the filtered rows and apply creation-time tie-breakers (and task due-date/done ordering) in memory through one shared task-ordering helper. Do not translate those orderings into SQL.
 - **Writes:** Services load/validate/modify/save within one short-lived context. Cascade deletes are declared in the model; confirmation counts are queried before deletion from the same database.
 - **Derived values:** Effective status and progress are calculated at read/display time and never stored as columns. There are no triggers, views, or background jobs.
 - **Timestamps:** `CreatedAt` / `UpdatedAt` are UTC timestamps set by the service; business dates use `DateOnly` (local, date-only).
@@ -169,11 +168,11 @@ Planned for M4 (add folders and files as the milestone lands; keep the layer bou
 ## 8. UI flow and state
 
 - **Routes:** `/` renders the dashboard; `/projects/{ProjectId:int}` renders a project page. Unknown project IDs show a not-found state with a link back to the dashboard.
-- **Dashboard load:** Load projects with task counts, compute progress and effective status, compute five status counts, order cards, and load independent tasks. Present sections per [UX.md](UX.md).
+- **Dashboard load:** Load projects with task counts, compute progress and effective status, compute five status counts, order cards, prepare the project list sorted by name for quick-add, and load independent tasks in task-list order. Present sections per [UX.md](UX.md): status summary, quick-add, Independent tasks panel, then cards or the no-projects empty state. The quick-add and independent-panel components call services and raise change events so `Dashboard` reloads cards, counts, progress, and the panel together; per-panel **Show completed** state lives in the panel and resets on page load.
 - **Project page load:** Load the project summary (project + owned task counts/progress), its phases in creation order, and all its tasks in task-list order; group tasks into each phase's list and the unphased list; compute effective status and show the header and sections. Per-list **Show completed** state lives in `ProjectPage` and resets when the page loads. After any phase/task mutation, reload the same data through the services so header progress, lists, ordering, and empty states refresh together.
 - **Mutations:** After create/update/delete/toggle, reload the data needed by the current page so counts, ordering, and visibility stay correct. Do not rely on manually patching several pieces of derived UI state.
 - **Forms:** Use Blazor `EditForm` + data annotations for field-level UX (required fields, date order, etc.). Disable the submit button while saving to prevent duplicates. Show service errors inside the form and keep entered values.
-- **Quick-add:** A focused form that calls the task service with defaults, clears the inputs, resets project/phase selections, and returns focus to the title input. Full behavior is in [UX.md](UX.md#33-quick-add-task-form).
+- **Quick-add:** `QuickAddForm` focuses the title input on first render and after each successful add, submits on Enter via a normal form submit, loads only the selected project's phases through `PhaseService`, clears the phase on every project change, calls `TaskService.CreateAsync` with title defaults for the remaining fields, then resets all inputs and raises `OnCreated` so `Dashboard` reloads. Full behavior is in [UX.md](UX.md#33-quick-add-task-form).
 - **Confirmation:** Deleting a task, phase, or project requires an explicit confirmation step that shows the exact cascade counts from the service. Cancel makes no change.
 - **Loading/failure:** Pages handle an initial loading state without crashing. Expected validation failures are displayed to the user. Unexpected errors are not swallowed.
 
