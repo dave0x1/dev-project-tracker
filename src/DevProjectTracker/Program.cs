@@ -17,6 +17,8 @@ builder.Services.AddDbContextFactory<AppDbContext>(options =>
     options.UseSqlite($"Data Source={databasePath}"));
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddScoped<ProjectService>();
+builder.Services.AddScoped<PhaseService>();
+builder.Services.AddScoped<TaskService>();
 
 var app = builder.Build();
 
