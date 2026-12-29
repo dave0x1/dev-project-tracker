@@ -625,6 +625,180 @@ public sealed class TaskServiceTests : IDisposable
         Assert.False(summaryA.Progress.HasTasks);
     }
 
+    [Fact]
+    public async Task ListIndependentAsync_ReturnsOnlyIndependentTasksInListOrder()
+    {
+        var project = await _projectService.CreateAsync(new ProjectInput("Tracker"));
+        var phase = await _phaseService.CreateAsync(project.Id, new PhaseInput("Build"));
+
+        var dueSoon = new DateOnly(2027, 1, 5);
+        var dueLater = new DateOnly(2027, 1, 10);
+        var t0 = InitialTime;
+        var t1 = InitialTime.AddMinutes(10);
+        var t2 = InitialTime.AddMinutes(20);
+        var t3 = InitialTime.AddMinutes(30);
+        var t4 = InitialTime.AddMinutes(40);
+
+        async Task<TaskItem> AddAsync(
+            string title,
+            int? projectId = null,
+            int? phaseId = null,
+            DateOnly? dueDate = null,
+            bool isDone = false)
+        {
+            return await _service.CreateAsync(new TaskInput(
+                title,
+                ProjectId: projectId,
+                PhaseId: phaseId,
+                DueDate: dueDate,
+                IsDone: isDone));
+        }
+
+        _timeProvider.UtcNow = t0;
+        await AddAsync("Open no due early");
+        await AddAsync("Project unphased", project.Id);
+        await AddAsync("Project phased", project.Id, phase.Id);
+
+        _timeProvider.UtcNow = t1;
+        await AddAsync("Open due soon first", dueDate: dueSoon);
+        await AddAsync("Open due soon second", dueDate: dueSoon);
+
+        _timeProvider.UtcNow = t2;
+        await AddAsync("Open due later", dueDate: dueLater);
+        await AddAsync("Completed due soon", dueDate: dueSoon, isDone: true);
+
+        _timeProvider.UtcNow = t3;
+        await AddAsync("Completed no due early", isDone: true);
+        await AddAsync("Other project task", project.Id);
+
+        _timeProvider.UtcNow = t4;
+        await AddAsync("Completed no due late", isDone: true);
+
+        var tasks = await _service.ListIndependentAsync();
+
+        Assert.Equal(
+            new[]
+            {
+                "Open due soon first",
+                "Open due soon second",
+                "Open due later",
+                "Open no due early",
+                "Completed due soon",
+                "Completed no due early",
+                "Completed no due late"
+            },
+            tasks.Select(task => task.Title));
+        Assert.All(tasks, task =>
+        {
+            Assert.Null(task.ProjectId);
+            Assert.Null(task.PhaseId);
+        });
+    }
+
+    [Fact]
+    public async Task ListIndependentAsync_WhenOnlyProjectTasksExist_ReturnsEmpty()
+    {
+        var project = await _projectService.CreateAsync(new ProjectInput("Tracker"));
+        await _service.CreateAsync(new TaskInput("Unphased", ProjectId: project.Id));
+
+        Assert.Empty(await _service.ListIndependentAsync());
+    }
+
+    [Fact]
+    public async Task QuickAddPlacement_CreatesIndependentUnphasedOrPhasedTaskWithDefaults()
+    {
+        var projectA = await _projectService.CreateAsync(new ProjectInput("Project A"));
+        var phaseA = await _phaseService.CreateAsync(projectA.Id, new PhaseInput("Build"));
+        var projectB = await _projectService.CreateAsync(new ProjectInput("Project B"));
+
+        // Title-only quick-add: independent task.
+        var independent = await _service.CreateAsync(new TaskInput("  Call plumber  "));
+        Assert.Equal("Call plumber", independent.Title);
+        Assert.Null(independent.ProjectId);
+        Assert.Null(independent.PhaseId);
+        Assert.False(independent.IsDone);
+        Assert.Null(independent.Notes);
+        Assert.Null(independent.DueDate);
+        Assert.Equal(TaskPriority.None, independent.Priority);
+        Assert.Equal(new[] { "Call plumber" }, (await _service.ListIndependentAsync()).Select(task => task.Title));
+        Assert.Empty(await _service.ListByProjectAsync(projectA.Id));
+
+        var emptySummary = await _projectService.GetSummaryAsync(projectA.Id);
+        Assert.NotNull(emptySummary);
+        Assert.Equal(0, emptySummary.TotalTaskCount);
+
+        // Quick-add with project and no phase: unphased project task.
+        var unphased = await _service.CreateAsync(new TaskInput("Draft README", ProjectId: projectA.Id));
+        Assert.Equal(projectA.Id, unphased.ProjectId);
+        Assert.Null(unphased.PhaseId);
+        Assert.False(unphased.IsDone);
+        Assert.Null(unphased.Notes);
+        Assert.Null(unphased.DueDate);
+        Assert.Equal(TaskPriority.None, unphased.Priority);
+
+        // Quick-add with project and phase: phased project task.
+        var phased = await _service.CreateAsync(new TaskInput(
+            "Write tests",
+            ProjectId: projectA.Id,
+            PhaseId: phaseA.Id));
+        Assert.Equal(projectA.Id, phased.ProjectId);
+        Assert.Equal(phaseA.Id, phased.PhaseId);
+        Assert.False(phased.IsDone);
+        Assert.Null(phased.Notes);
+        Assert.Null(phased.DueDate);
+        Assert.Equal(TaskPriority.None, phased.Priority);
+
+        Assert.Equal(
+            new[] { "Draft README", "Write tests" },
+            (await _service.ListByProjectAsync(projectA.Id)).Select(task => task.Title));
+        Assert.Equal(new[] { "Call plumber" }, (await _service.ListIndependentAsync()).Select(task => task.Title));
+
+        var summaryA = await _projectService.GetSummaryAsync(projectA.Id);
+        var summaryB = await _projectService.GetSummaryAsync(projectB.Id);
+        Assert.NotNull(summaryA);
+        Assert.NotNull(summaryB);
+        Assert.Equal(0, summaryA.CompletedTaskCount);
+        Assert.Equal(2, summaryA.TotalTaskCount);
+        Assert.Equal(0, summaryB.TotalTaskCount);
+
+        // Completing the independent task does not affect project progress.
+        await _service.SetDoneAsync(independent.Id, true);
+
+        summaryA = await _projectService.GetSummaryAsync(projectA.Id);
+        Assert.NotNull(summaryA);
+        Assert.Equal(0, summaryA.CompletedTaskCount);
+        Assert.Equal(2, summaryA.TotalTaskCount);
+        Assert.Contains(
+            await _service.ListIndependentAsync(),
+            task => task.Id == independent.Id && task.IsDone);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_MovingIndependentTaskIntoProject_RemovesItFromIndependentListAndCountsForProgress()
+    {
+        var project = await _projectService.CreateAsync(new ProjectInput("Tracker"));
+        var phase = await _phaseService.CreateAsync(project.Id, new PhaseInput("Build"));
+        var task = await _service.CreateAsync(new TaskInput("Standalone"));
+        await _service.SetDoneAsync(task.Id, true);
+
+        await _service.UpdateAsync(task.Id, new TaskInput(
+            "Standalone",
+            ProjectId: project.Id,
+            PhaseId: phase.Id,
+            IsDone: true));
+
+        Assert.Empty(await _service.ListIndependentAsync());
+        var projectTasks = await _service.ListByProjectAsync(project.Id);
+        var moved = Assert.Single(projectTasks);
+        Assert.Equal(phase.Id, moved.PhaseId);
+        Assert.True(moved.IsDone);
+
+        var summary = await _projectService.GetSummaryAsync(project.Id);
+        Assert.NotNull(summary);
+        Assert.Equal(1, summary.CompletedTaskCount);
+        Assert.Equal(1, summary.TotalTaskCount);
+    }
+
     private async Task AssertNoTasksAsync()
     {
         await using var db = _database.CreateContext();
