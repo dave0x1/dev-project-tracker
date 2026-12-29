@@ -57,7 +57,7 @@ Dependency direction is always inward: components depend on services; services d
 
 ## 5. Planned solution layout
 
-The solution contains one web project and one test project. File names below are a guide; keep the layer boundaries if details change. Update [AGENTS.md](../AGENTS.md) when the real layout differs.
+Milestone 0 created the solution and both projects. The feature folders and files below are the target layout as M1–M3 land; file names are a guide, so keep the layer boundaries if details change. Update [AGENTS.md](../AGENTS.md) when the real layout differs.
 
 ```text
 DevProjectTracker.sln

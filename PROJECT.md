@@ -1,6 +1,6 @@
 # PROJECT.md — Dev Project Tracker
 
-> **Status:** Scope locked and documentation complete (29 December 2026). Implementation has not started; next is Milestone 0.
+> **Status:** Scope locked. Documentation and Milestone 0 setup are complete (29 December 2026); next is Milestone 1 — Project foundation.
 >
 > This document is the source of truth for **what** v1 includes. Detailed behavior lives in [docs/UX.md](docs/UX.md) and [docs/DATA_MODEL.md](docs/DATA_MODEL.md). Technical design lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -129,7 +129,7 @@ Full checklist and estimates are in [docs/ROADMAP.md](docs/ROADMAP.md).
 | Milestone | Dates | Outcome |
 |---|---|---|
 | Documentation | 29 Dec 2026 | Scope, UX, data model, architecture, roadmap, decisions, README, license, agent guide |
-| M0 Setup | 30 Dec 2026 | Solution scaffolded, packages, git, baseline build/test/run |
+| M0 Setup | 29 Dec 2026 (complete; planned for 30 Dec) | Solution scaffolded, packages, local `dotnet-ef` tool, git and public GitHub repository, baseline build/test/run |
 | M1 Project foundation | 31 Dec 2026 – 2 Jan 2027 | Entities, database, project service and CRUD UI, initial tests |
 | M2 Dashboard | 3–4 Jan 2027 | Status summary, cards, effective status helper, ordering, navigation |
 | M3 Phases and project tasks | 5–8 Jan 2027 | Phase CRUD, task CRUD, unphased section, cascade confirmations, progress |

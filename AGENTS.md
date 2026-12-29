@@ -16,10 +16,11 @@ If two documents conflict, stop and surface the conflict instead of choosing sil
 
 ## Current state
 
-- Documentation is complete; implementation has not started.
-- The next step is **Milestone 0 — Setup** in [docs/ROADMAP.md](docs/ROADMAP.md).
-- No solution or code exists yet. Commands below are targets that become valid after Milestone 0 scaffolds the solution.
-- .NET SDK 10.0.116 was verified in WSL on 2026-12-29.
+- **Documentation and Milestone 0 (setup) are complete** (29 December 2026). The next step is **Milestone 1 — Project foundation** in [docs/ROADMAP.md](docs/ROADMAP.md).
+- The solution `DevProjectTracker.sln` contains `src/DevProjectTracker` (Blazor Web App, Interactive Server, global interactivity) and `tests/DevProjectTracker.Tests` (xUnit, project reference to the web app).
+- The app currently serves the stock Blazor template pages (Home, Counter, Weather, Error, NotFound). M1–M3 replace them with the feature folders and screens described in the docs.
+- EF Core SQLite and Design `10.0.16` are referenced; `dotnet-ef` `10.0.16` is pinned in `.config/dotnet-tools.json`. No `AppDbContext`, migration, or `App_Data/` exists yet; those arrive in M1.
+- .NET SDK 10.0.116 is installed in WSL. Baseline `dotnet build`, `dotnet test`, and `dotnet run` were verified on 29 December 2026.
 
 ## Non-negotiables
 
@@ -43,33 +44,35 @@ Blazor components/pages  →  services (validation + business rules)  →  EF Co
 - **Behind is never stored or accepted as a manual status.** It is derived by the status calculator from the manual status, proposed end date, and today's local date.
 - Use the domain names in [docs/DATA_MODEL.md](docs/DATA_MODEL.md): `Project`, `Phase`, `TaskItem`, `ProjectStatus`, `EffectiveProjectStatus`, `TaskPriority`.
 
-## Planned layout
+## Solution layout
 
-Names may evolve slightly during implementation, but keep the structure this simple and update this section when files exist.
+Milestone 0 layout:
 
 ```text
+.config/
+  dotnet-tools.json            # dotnet-ef 10.0.16 local tool
 DevProjectTracker.sln
 src/DevProjectTracker/
+  DevProjectTracker.csproj     # EF Core Sqlite + Design 10.0.16
   Program.cs
+  appsettings.json
+  appsettings.Development.json
+  Properties/launchSettings.json   # HTTP profile: http://localhost:5025
   Components/
     App.razor, Routes.razor, _Imports.razor
-    Layout/
-    Pages/          # Dashboard, project page
-    Projects/       # Project card, status badge, project form
-    Phases/         # Phase list/section, phase form
-    Tasks/          # Quick-add, independent tasks panel, task list/row/form
-    Shared/         # Small shared UI pieces, confirmation step
-  Domain/           # Entities, enums, status/progress calculators
-  Data/             # AppDbContext, migrations
-  Services/         # ProjectService, PhaseService, TaskService, validation
+    Layout/                    # MainLayout, NavMenu, ReconnectModal
+    Pages/                     # Stock template pages (to be replaced)
+  wwwroot/                     # Bootstrap assets, app.css, favicon
 tests/DevProjectTracker.Tests/
-  Domain/
-  Services/
+  DevProjectTracker.Tests.csproj
+  UnitTest1.cs                 # Placeholder; replaced by Domain/ and Services/ tests
 ```
+
+The target feature layout (`Domain/`, `Data/`, `Services/`, feature component folders, `Dashboard.razor`, `ProjectPage.razor`, and test folders) is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-planned-solution-layout). Add those folders as M1–M3 land, replacing template pages rather than layering features beside them. Keep this section updated when the structure changes.
 
 ## Commands
 
-Available after Milestone 0. If actual project names differ, update this section and the README.
+Verified in Milestone 0 from the repository root. Update README and this section if commands change.
 
 ```bash
 # Build everything
@@ -88,9 +91,10 @@ dotnet tool restore
 dotnet ef migrations add <MigrationName> --project src/DevProjectTracker
 ```
 
-- `dotnet-ef` (10.x, matching EF Core) is pinned as a local tool in `.config/dotnet-tools.json` during Milestone 0, so no global tool install is required.
-- Migrations are applied automatically at app startup.
-- To reset local data, stop the app and delete `src/DevProjectTracker/App_Data/devtracker.db*` (never a tracked file).
+- `dotnet run --project src/DevProjectTracker` uses the HTTP launch profile at <http://localhost:5025> (Development environment, no HTTPS redirection).
+- `dotnet-ef` 10.0.16 (matching EF Core) is pinned as a local tool in `.config/dotnet-tools.json`, so no global tool install is required.
+- No `AppDbContext` or migration exists yet. The migration command becomes usable in M1; from then on, migrations are applied automatically at app startup.
+- To reset local data later, stop the app and delete `src/DevProjectTracker/App_Data/devtracker.db*` (never a tracked file).
 - Update README and this section if scaffolding changes these commands.
 
 ## Coding conventions

@@ -2,7 +2,9 @@
 
 **A local, single-user dashboard for organizing development projects and the ad-hoc tasks around them — built end to end in C#.**
 
-> **Project status:** Scope and documentation are complete. Implementation begins at Milestone 0; the app is not runnable yet. See the [Roadmap](docs/ROADMAP.md).
+> **Project status:** Milestone 0 (setup) is complete. The solution builds, tests, and runs the stock Blazor template; feature work starts with Milestone 1. See the [Roadmap](docs/ROADMAP.md).
+
+**Repository:** <https://github.com/dave0x1/dev-project-tracker>
 
 ## Why this exists
 
@@ -43,30 +45,38 @@ Screenshots will be added once the dashboard and project pages are working.
 
 ## Getting started
 
-> The solution has not been scaffolded yet. These are the target commands and become valid at the end of Milestone 0.
+The solution builds and runs. Until feature work lands in Milestones 1–3, the app serves the stock Blazor template pages.
 
 ### Prerequisites
 
-- .NET 10 SDK
+- .NET 10 SDK (verified with 10.0.116)
+- Git
 - A modern browser
 - Linux or WSL for development
 
-### Run locally
+### Clone and run locally
 
 ```bash
+git clone https://github.com/dave0x1/dev-project-tracker.git
+cd dev-project-tracker
 dotnet restore
 dotnet run --project src/DevProjectTracker
 ```
 
-Open the localhost URL printed by `dotnet run`.
+Open <http://localhost:5025>, the URL configured in `src/DevProjectTracker/Properties/launchSettings.json`.
 
-The SQLite database is created automatically at `App_Data/devtracker.db` inside the web project and is ignored by git. Deleting that file resets the local data.
+Persistence lands in Milestone 1. The SQLite database will be created automatically at `App_Data/devtracker.db` inside the web project and is ignored by git; deleting that file will reset local data.
 
-### Run the tests
+### Build and test
 
 ```bash
-dotnet test
+dotnet build DevProjectTracker.sln
+dotnet test DevProjectTracker.sln
 ```
+
+### Development tools
+
+EF Core migrations use the `dotnet-ef` 10.0.16 tool pinned in `.config/dotnet-tools.json`. After cloning, restore it with `dotnet tool restore`; no global install is needed.
 
 ## Documentation
 
@@ -80,22 +90,25 @@ dotnet test
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones, estimates, release checklist, and post-v1 ideas |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Why the key product and technical choices were made |
 
-## Planned repository layout
+## Repository layout
 
-Code folders are created during Milestones 0 and 1.
+Milestone 0 created the solution, web project, test project, and local tool manifest. Feature folders (`Domain/`, `Data/`, `Services/`, and feature components) are added as Milestones 1–3 land; see the target structure in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-planned-solution-layout).
 
 ```text
 .
+├── .config/
+│   └── dotnet-tools.json
+├── docs/
+├── src/
+│   └── DevProjectTracker/
+├── tests/
+│   └── DevProjectTracker.Tests/
 ├── DevProjectTracker.sln
 ├── README.md
 ├── PROJECT.md
 ├── AGENTS.md
 ├── LICENSE
-├── docs/
-├── src/
-│   └── DevProjectTracker/
-└── tests/
-    └── DevProjectTracker.Tests/
+└── .gitignore
 ```
 
 ## Scope at a glance

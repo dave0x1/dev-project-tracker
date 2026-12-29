@@ -7,7 +7,8 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | Item | Status |
 |---|---|
 | Documentation | **Complete** — 29 Dec 2026 |
-| Current milestone | **M0 — Setup** (not started) |
+| M0 Setup | **Complete** — 29 Dec 2026 (planned for 30 Dec) |
+| Current milestone | **M1 — Project foundation** (next; planned 31 Dec 2026 – 2 Jan 2027) |
 | Working end-to-end slice | Due **Sunday 10 Jan 2027** |
 | v1 release | Target **Friday 15 Jan 2027** |
 | Contingency | Weekend 16–17 Jan 2027 |
@@ -15,16 +16,16 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 
 ## Timeline
 
-| Milestone | Dates | Estimate | Primary outcome |
-|---|---|---:|---|
-| Documentation | 29 Dec 2026 | Done | Docs, README, license, `.gitignore` |
-| M0 Setup | 30 Dec 2026 | 2–3 h | Scaffolded solution, packages, git baseline |
-| M1 Project foundation | 31 Dec 2026 – 2 Jan 2027 | 5–7 h | Entities, database, project service and CRUD UI, initial tests |
-| M2 Dashboard | 3–4 Jan 2027 | 4–6 h | Status counts, project cards, effective status, ordering, navigation |
-| M3 Phases and project tasks | 5–8 Jan 2027 | 8–12 h | Phase/task CRUD, unphased tasks, cascades, progress |
-| M4 Quick-add and independent tasks | 9–10 Jan 2027 | 4–6 h | Quick-add, Independent tasks panel; **working end-to-end slice** |
-| M5 Hardening | 11–13 Jan 2027 | 6–9 h | Edge cases, tests, accessibility and UI polish |
-| M6 Docs and release | 14–15 Jan 2027 | 4–6 h | Screenshots, README final, fresh-clone check, `v1.0.0` |
+| Milestone | Dates | Estimate | Status | Primary outcome |
+|---|---|---:|---|---|
+| Documentation | 29 Dec 2026 | Done | **Complete** | Docs, README, license, `.gitignore` |
+| M0 Setup | 29 Dec 2026 | 2–3 h | **Complete** | Scaffolded solution, packages, git baseline, public repo |
+| M1 Project foundation | 31 Dec 2026 – 2 Jan 2027 | 5–7 h | Next | Entities, database, project service and CRUD UI, initial tests |
+| M2 Dashboard | 3–4 Jan 2027 | 4–6 h | Planned | Status counts, project cards, effective status, ordering, navigation |
+| M3 Phases and project tasks | 5–8 Jan 2027 | 8–12 h | Planned | Phase/task CRUD, unphased tasks, cascades, progress |
+| M4 Quick-add and independent tasks | 9–10 Jan 2027 | 4–6 h | Planned | Quick-add, Independent tasks panel; **working end-to-end slice** |
+| M5 Hardening | 11–13 Jan 2027 | 6–9 h | Planned | Edge cases, tests, accessibility and UI polish |
+| M6 Docs and release | 14–15 Jan 2027 | 4–6 h | Planned | Screenshots, README final, fresh-clone check, `v1.0.0` |
 
 ## Documentation (complete — 29 Dec 2026)
 
@@ -32,15 +33,15 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 - [x] Add MIT license and `.gitignore` covering build output, local database, and IDE state
 - [x] Lock v1 scope, rules, acceptance criteria, milestones, and estimates
 
-## M0 — Setup (30 Dec 2026 · 2–3 h)
+## M0 — Setup (completed 29 Dec 2026 · planned 30 Dec · 2–3 h)
 
-- [ ] Confirm .NET 10 SDK in WSL (10.0.116 was observed on 29 Dec 2026) and that `dotnet` works from the repo root
-- [ ] Create solution `DevProjectTracker.sln`, Blazor Web App `src/DevProjectTracker` with Interactive Server rendering, and xUnit project `tests/DevProjectTracker.Tests`; add both to the solution
-- [ ] Add EF Core SQLite packages (`Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.Design`), pin `dotnet-ef` 10.x in a committed local tool manifest (`.config/dotnet-tools.json`), and verify the baseline `dotnet build`, `dotnet test`, and `dotnet run`
-- [ ] Initialize git, create/attach the public GitHub repository, confirm `.gitignore` excludes `bin/`, `obj/`, `App_Data/`, and database files, and commit docs plus scaffold
-- [ ] Update README status, AGENTS commands/layout, and tick this milestone
+- [x] Confirm .NET 10 SDK in WSL (10.0.116) and that `dotnet` works from the repo root
+- [x] Create solution `DevProjectTracker.sln`, Blazor Web App `src/DevProjectTracker` with Interactive Server rendering (global interactivity, HTTP launch profile), and xUnit project `tests/DevProjectTracker.Tests`; add both to the solution and reference the web project from tests
+- [x] Add EF Core SQLite and Design `10.0.16`, pin `dotnet-ef` `10.0.16` in `.config/dotnet-tools.json`, remove the template's unneeded `coverlet.collector` package, and verify `dotnet build`, `dotnet test` (1 placeholder smoke test), and a localhost HTTP 200 run
+- [x] Initialize git on `main`, commit docs and scaffold, create the public GitHub repository at <https://github.com/dave0x1/dev-project-tracker>, push `main`, and confirm `.gitignore` excludes `bin/`, `obj/`, `App_Data/`, and database files
+- [x] Update README status, AGENTS commands/layout, and tick this milestone
 
-**Exit criteria:** A fresh clone builds, tests, and runs the template app in WSL; no build output or local database is tracked.
+**Result:** Baseline build, test, and localhost run verified on 29 Dec 2026; initial commits pushed to the public repository. The app still serves the stock Blazor template until M1–M3 land.
 
 ## M1 — Project foundation (31 Dec 2026 – 2 Jan 2027 · 5–7 h)
 
