@@ -254,6 +254,68 @@ public sealed class ProjectServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetSummaryAsync_CountsPhasedAndUnphasedProjectTasksOnly()
+    {
+        var (projectId, otherProjectId) = await SeedProjectGraphAsync();
+
+        var summary = await _service.GetSummaryAsync(projectId);
+
+        Assert.NotNull(summary);
+        Assert.Equal("Tracker", summary.Project.Name);
+        Assert.Equal(2, summary.CompletedTaskCount);
+        Assert.Equal(5, summary.TotalTaskCount);
+        Assert.Equal(2, summary.Progress.CompletedCount);
+        Assert.Equal(5, summary.Progress.TotalCount);
+        Assert.True(summary.Progress.HasTasks);
+        Assert.Equal(40, summary.Progress.Percent);
+
+        var other = await _service.GetSummaryAsync(otherProjectId);
+        Assert.NotNull(other);
+        Assert.Equal(0, other.CompletedTaskCount);
+        Assert.Equal(2, other.TotalTaskCount);
+    }
+
+    [Fact]
+    public async Task GetSummaryAsync_ForProjectWithNoTasks_ReturnsEmptyProgress()
+    {
+        var created = await _service.CreateAsync(new ProjectInput("Empty project"));
+
+        var summary = await _service.GetSummaryAsync(created.Id);
+
+        Assert.NotNull(summary);
+        Assert.Equal(0, summary.CompletedTaskCount);
+        Assert.Equal(0, summary.TotalTaskCount);
+        Assert.False(summary.Progress.HasTasks);
+        Assert.Equal(0, summary.Progress.Percent);
+    }
+
+    [Fact]
+    public async Task GetSummaryAsync_WhenProjectDoesNotExist_ReturnsNull()
+    {
+        Assert.Null(await _service.GetSummaryAsync(999));
+    }
+
+    [Fact]
+    public async Task ListSummariesAsync_ReturnsEveryProjectWithOwnTaskCounts()
+    {
+        var (projectId, otherProjectId) = await SeedProjectGraphAsync();
+
+        var summaries = await _service.ListSummariesAsync();
+
+        Assert.Equal(2, summaries.Count);
+        var tracker = Assert.Single(summaries, summary => summary.Project.Id == projectId);
+        Assert.Equal(2, tracker.CompletedTaskCount);
+        Assert.Equal(5, tracker.TotalTaskCount);
+        var other = Assert.Single(summaries, summary => summary.Project.Id == otherProjectId);
+        Assert.Equal(0, other.CompletedTaskCount);
+        Assert.Equal(2, other.TotalTaskCount);
+
+        // The two seeded independent tasks (one done) are excluded from both projects.
+        Assert.Equal(7, summaries.Sum(summary => summary.TotalTaskCount));
+        Assert.Equal(2, summaries.Sum(summary => summary.CompletedTaskCount));
+    }
+
+    [Fact]
     public async Task GetDeleteSummaryAsync_ForEmptyProject_ReturnsZeroCounts()
     {
         var project = await _service.CreateAsync(new ProjectInput("Empty project"));
