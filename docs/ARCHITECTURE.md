@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the technical design of Dev Project Tracker v1. It favors the simplest structure that keeps business rules testable and is approachable for a developer learning Blazor and EF Core.
+This document describes the technical design of Dev Project Tracker v1 and the approved post-v1 dark mode update. It favors the simplest structure that keeps business rules testable and is approachable for a developer learning Blazor and EF Core.
 
 Related docs: [PROJECT.md](../PROJECT.md), [DATA_MODEL.md](DATA_MODEL.md), [UX.md](UX.md), [DECISIONS.md](DECISIONS.md).
 
@@ -31,8 +31,8 @@ flowchart LR
 
 - **Framework:** .NET 10 LTS.
 - **UI hosting:** Blazor Web App with **Interactive Server** rendering enabled globally. UI events execute in C# on the server over the SignalR circuit; there is no WebAssembly project and no separate API.
-- **Styling:** Bootstrap (as provided by the Blazor template) plus minimal app CSS. No npm toolchain or third-party component library.
-- **JS interop:** None by default. Avoid adding it unless a native browser capability is strictly required.
+- **Styling:** Bootstrap 5.3.3 (as provided by the Blazor template) plus minimal app CSS. No npm toolchain or third-party component library. Bootstrap's `data-bs-theme="light|dark"` color modes drive the light/dark theme, with a few theme-aware `--tracker-*` variables for app accents.
+- **JS interop:** No Blazor JS interop and no JavaScript framework. Two small static browser scripts exist for browser-only concerns: the template's `Components/Layout/ReconnectModal.razor.js` and `wwwroot/theme.js` for pre-paint theme initialization, toggle clicks, and `localStorage` persistence. Nothing in `theme.js` calls into .NET or stores server state.
 - **Data:** SQLite through `Microsoft.EntityFrameworkCore.Sqlite`.
 - **Tests:** xUnit project using pure domain tests and SQLite-backed service tests.
 
@@ -57,7 +57,7 @@ Dependency direction is always inward: components depend on services; services d
 
 ## 5. Solution layout
 
-Milestones 0–6 delivered the solution, data layer, project/phase/task services, pure status/progress/dashboard helpers, project CRUD UI, the dashboard with quick-add, the Independent tasks panel and project cards, the project page's phase and task sections, hardened validation/stale-record behavior with form-model and service tests, final README/screenshots, and the `v1.0.0` release. The v1 layout:
+Milestones 0–6 delivered the solution, data layer, project/phase/task services, pure status/progress/dashboard helpers, project CRUD UI, the dashboard with quick-add, the Independent tasks panel and project cards, the project page's phase and task sections, hardened validation/stale-record behavior with form-model and service tests, final README/screenshots, and the `v1.0.0` release. The current post-v1 layout adds the light/dark theme toggle and script:
 
 ```text
 .config/
@@ -73,6 +73,7 @@ src/
       App.razor, Routes.razor, _Imports.razor
       Layout/
         MainLayout.razor, NavMenu.razor, ReconnectModal.razor
+        ThemeToggle.razor           # navbar light/dark toggle (static markup; CSS swaps label/icon)
       Pages/
         Dashboard.razor             # route: / (status tiles, quick-add, independent panel, project cards, create form)
         ProjectPage.razor           # route: /projects/{ProjectId:int} (header, edit/delete, phases, unphased tasks)
@@ -121,7 +122,7 @@ src/
         PhaseDeleteSummary.cs
         TaskInput.cs
         TaskDeleteSummary.cs
-    wwwroot/                        # Bootstrap assets, app.css, favicon
+    wwwroot/                        # Bootstrap assets, app.css, theme.js, favicon
     App_Data/                       # runtime only, gitignored
 tests/
   DevProjectTracker.Tests/
@@ -140,7 +141,7 @@ tests/
       TestSupport.cs                # SQLite in-memory database + fake clock
 ```
 
-M5 hardened edge cases, expanded tests and UI checks, and fixed stale-update precedence and list ordering; M6 finalized documentation and screenshots, verified a fresh clone, and tagged `v1.0.0`. Neither milestone changed scope, product features, schema, or dependencies. Keep the layer boundaries when making fixes.
+M5 hardened edge cases, expanded tests and UI checks, and fixed stale-update precedence and list ordering; M6 finalized documentation and screenshots, verified a fresh clone, and tagged `v1.0.0`. Neither milestone changed scope, product features, schema, or dependencies. Post-v1, `ThemeToggle.razor` and `wwwroot/theme.js` were added for dark mode without changing services, data, or dependencies. Keep the layer boundaries when making fixes.
 
 - One route/page per screen: dashboard and project page. Task create/edit and project create/edit can be inline forms, expandable panels, or simple dedicated views; no separate Tasks page exists.
 - Shared components keep task rows, badges, forms, and confirmation consistent across screens; `QuickAddForm` and `IndependentTasksPanel` reuse `TaskRow`, `TaskForm`, and `DeleteConfirmation`.
@@ -176,6 +177,7 @@ M5 hardened edge cases, expanded tests and UI checks, and fixed stale-update pre
 - **Forms:** Use Blazor `EditForm` + data annotations for field-level UX (required fields, date order, etc.). Disable the submit button while saving to prevent duplicates. Show service errors inside the form and keep entered values.
 - **Quick-add:** `QuickAddForm` focuses the title input on first render and after each successful add, submits on Enter via a normal form submit, loads only the selected project's phases through `PhaseService`, clears the phase on every project change, calls `TaskService.CreateAsync` with title defaults for the remaining fields, then resets all inputs and raises `OnCreated` so `Dashboard` reloads. Full behavior is in [UX.md](UX.md#33-quick-add-task-form).
 - **Confirmation:** Deleting a task, phase, or project requires an explicit confirmation step that shows the exact cascade counts from the service. Cancel makes no change.
+- **Theme:** `App.razor` renders `<html lang="en" data-bs-theme="light">` and loads fingerprinted `theme.js` with a blocking `<script>` in `<head>` before the stylesheets. `theme.js` reads `dev-project-tracker-theme` from `localStorage` (accepting only `light` or `dark`), falls back to `matchMedia('(prefers-color-scheme: dark)')`, and sets `data-bs-theme` immediately, so first paint uses the preferred theme. A delegated document click listener handles `[data-theme-toggle]` buttons, stores the new explicit theme, and applies it; a `matchMedia` change listener applies live OS changes only when no stored choice exists. `ThemeToggle` is static Blazor markup whose visible label/icon are switched by CSS based on `data-bs-theme`, so its accessible name automatically announces the action and no server round-trip or JS interop is needed. Components use Bootstrap theme-aware classes (`bg-body`, `bg-body-secondary`, `text-body`, `text-body-secondary`) and custom CSS uses theme-aware variables so both themes stay consistent. The preference is browser-local only; no database, service, or server state is involved.
 - **Loading/failure:** Pages handle an initial loading state without crashing. Expected validation failures are displayed to the user. Unexpected errors are not swallowed.
 
 ## 9. Error handling conventions
@@ -205,7 +207,7 @@ No third-party UI kit, state library, mapping library, logging service, or HTTP 
 | Domain unit tests | Effective status truth table and date boundary; progress inclusion/exclusion and zero-task case | Pure functions with explicit dates and small object sets; no database, no clock dependency |
 | Service integration tests | Project/phase/task CRUD rules, date validation, required fields, task placement invariants, progress totals, cascade deletes and confirmation counts | xUnit + EF Core SQLite provider using an open in-memory SQLite connection shared for the test; migrations or `EnsureCreated` on that connection |
 | Static checks | Build and nullable warnings | `dotnet build` with nullable enabled |
-| Manual UI walkthrough | Dashboard, project page, quick-add, independent tasks panel, completed toggle, confirmations, empty/not-found states, keyboard focus | Run the app in a browser against a local database; checklist is in [ROADMAP.md](ROADMAP.md) |
+| Manual UI walkthrough | Dashboard, project page, quick-add, independent tasks panel, completed toggle, confirmations, empty/not-found states, keyboard focus; light/dark default, toggle, persistence, and readable themed surfaces | Run the app in a browser against a fresh local database; checklist is in [ROADMAP.md](ROADMAP.md) |
 
 We do not use the EF Core InMemory provider because it does not enforce relational constraints or cascades. Blazor component test infrastructure is not part of v1; UI behavior is verified through the walkthrough and by keeping logic out of components.
 

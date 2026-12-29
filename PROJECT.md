@@ -1,8 +1,8 @@
 # PROJECT.md — Dev Project Tracker
 
-> **Status:** Scope locked. Documentation and Milestones 0–6 are complete; **v1.0.0 was released on 29 December 2026** (tag `v1.0.0`, public repository, MIT license). All acceptance criteria and release checklist items are satisfied; see [docs/ROADMAP.md](docs/ROADMAP.md) for results and the post-v1 backlog.
+> **Status:** v1 scope frozen and released. Documentation and Milestones 0–6 are complete; **v1.0.0 was released on 29 December 2026** (tag `v1.0.0`, public repository, MIT license). All v1 acceptance criteria and release checklist items are satisfied. One approved post-v1 feature, **dark mode**, is implemented on `main` (untagged) and is not part of the tagged `v1.0.0`; see Section 11 and [docs/ROADMAP.md](docs/ROADMAP.md).
 >
-> This document is the source of truth for **what** v1 includes. Detailed behavior lives in [docs/UX.md](docs/UX.md) and [docs/DATA_MODEL.md](docs/DATA_MODEL.md). Technical design lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> This document is the source of truth for **what** v1 includes and records approved post-v1 features separately. Detailed behavior lives in [docs/UX.md](docs/UX.md) and [docs/DATA_MODEL.md](docs/DATA_MODEL.md). Technical design lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## 1. Product overview
 
@@ -67,7 +67,7 @@ All details below are expanded in [docs/UX.md](docs/UX.md) and [docs/DATA_MODEL.
 
 ### Out of scope for v1
 
-Authentication, multiple users, cloud sync, hosted deployment, Git/GitHub integration, search, filters, sort controls, drag-and-drop reordering, charts, analytics, reminders, notifications, task-overdue highlighting, recurring tasks, subtasks, tags, comments, attachments, time tracking, activity history, undo, bulk actions, import/export, backups UI, mobile/offline support, localization, themes/dark mode, and third-party UI libraries.
+Authentication, multiple users, cloud sync, hosted deployment, Git/GitHub integration, search, filters, sort controls, drag-and-drop reordering, charts, analytics, reminders, notifications, task-overdue highlighting, recurring tasks, subtasks, tags, comments, attachments, time tracking, activity history, undo, bulk actions, import/export, backups UI, mobile/offline support, localization, and third-party UI libraries. Dark mode was originally excluded from v1 and was approved after the `v1.0.0` release as the first post-v1 feature (Section 11); additional themes remain out of scope.
 
 GitHub Actions CI and demo seed data are optional stretch items only after all acceptance criteria pass.
 
@@ -152,4 +152,24 @@ Full checklist and estimates are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 - v1 scope changes require explicit user approval and updates to this document.
 - UX, data model, or architecture changes must update their respective docs and add an entry to [docs/DECISIONS.md](docs/DECISIONS.md) when they represent a meaningful choice.
-- Post-v1 ideas are recorded in [docs/ROADMAP.md](docs/ROADMAP.md#post-v1-backlog) and are not implemented during v1.
+- Post-v1 ideas are recorded in [docs/ROADMAP.md](docs/ROADMAP.md#post-v1-backlog) and are not implemented during v1. Approved post-v1 features are recorded in Section 11 once implemented.
+
+## 11. Post-v1 features
+
+Post-v1 work is outside the frozen `v1.0.0` release and requires explicit user approval. Any feature implemented here stays separate from the v1 acceptance criteria and is noted as post-v1 in the README, roadmap, and decision log.
+
+### 11.1 Dark mode (approved and implemented 29 December 2026)
+
+**Goal:** Let the local user switch the whole app between light and dark appearance without changing any project, phase, or task data or v1 behavior.
+
+**Required behavior:**
+
+- Support light and dark themes using Bootstrap 5.3 color modes. The selected theme applies to both the dashboard and project pages, including navigation, forms, cards, badges, alerts, validation, dialogs, and error states.
+- Provide one toggle in the main navigation. It is a real keyboard-accessible button with a visible focus indicator and an accessible name that states the action (“Dark mode” when light, “Light mode” when dark); icons are decorative.
+- On first use, when no explicit choice is saved, follow the browser/OS `prefers-color-scheme` preference (light by default) and follow live OS changes.
+- Activating the toggle saves an explicit `light` or `dark` choice in browser `localStorage` under `dev-project-tracker-theme`. That choice overrides the OS preference and survives reloads, navigation, and app restarts. Clearing site data returns to following the OS.
+- Apply the theme before stylesheets and first paint so a dark-mode user does not see a light flash on load.
+- Keep text, controls, focus indicators, status/priority labels, and validation messages readable in both themes. Status and priority remain conveyed by text, not color alone.
+- Do not add extra themes, a settings page, a server-side preference, or cross-browser sync. Theme preference is browser-local UI state only.
+
+**Acceptance:** Build and all existing tests pass. A fresh-database browser walkthrough verifies the OS default and live OS changes, keyboard and click toggling, visible focus and accessible name, persistence across reload and app restart, no light-only surfaces in dark mode, readable validation/badges/forms, no horizontal overflow, and no browser console/page errors. Theme behavior is client-side and verified by browser walkthrough rather than xUnit.

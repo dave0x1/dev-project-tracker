@@ -6,7 +6,7 @@ Instructions for coding agents and contributors working in this repository. Read
 
 Use the documentation in this order:
 
-1. [PROJECT.md](PROJECT.md) — product scope, requirements, and acceptance criteria. The v1 scope is frozen.
+1. [PROJECT.md](PROJECT.md) — product scope, requirements, and acceptance criteria. The v1 scope is frozen; approved post-v1 features are recorded in Section 11.
 2. [docs/UX.md](docs/UX.md) — required screen behavior and interaction details.
 3. [docs/DATA_MODEL.md](docs/DATA_MODEL.md) — entities, validation, deletion, status, and ordering rules.
 4. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — technical design and solution layout.
@@ -16,7 +16,7 @@ If two documents conflict, stop and surface the conflict instead of choosing sil
 
 ## Current state
 
-- **Documentation and Milestones 0–6 are complete; v1.0.0 was released on 29 December 2026** (tag `v1.0.0`, public repository, MIT license). The v1 scope is frozen and feature-complete; future work requires explicit approval and belongs in the post-v1 backlog in [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Documentation and Milestones 0–6 are complete; v1.0.0 was released on 29 December 2026** (tag `v1.0.0`, public repository, MIT license). The v1 scope is frozen and feature-complete; future work requires explicit approval and belongs in the post-v1 backlog in [docs/ROADMAP.md](docs/ROADMAP.md). One post-v1 feature, **dark mode**, has been approved and implemented on `main` (see below and [PROJECT.md](PROJECT.md#111-dark-mode-approved-and-implemented-29-december-2026)); the `v1.0.0` tag/release remains unchanged until a new release is requested.
 - The solution `DevProjectTracker.sln` contains `src/DevProjectTracker` (Blazor Web App, Interactive Server, global interactivity) and `tests/DevProjectTracker.Tests` (xUnit, project reference to the web app).
 - M1 implemented the domain entities, `AppDbContext`, the committed `InitialCreate` migration, `ProjectService`, and project create/edit/delete pages. `Program.cs` creates `App_Data/` and applies pending migrations at startup; the SQLite file is at `src/DevProjectTracker/App_Data/devtracker.db`.
 - M2 added pure domain helpers `ProjectStatusCalculator`, `ProjectProgress`, and `ProjectDashboard`, the `ProjectSummary` read model with `ProjectService.ListSummariesAsync`/`GetSummaryAsync`, dashboard effective-status tiles and ordered project cards, shared `ProjectStatusBadge`/`ProjectProgressDisplay` components, and the project page header with the Behind explanation note. The edit form also notes when a project currently displays as Behind.
@@ -24,10 +24,11 @@ If two documents conflict, stop and surface the conflict instead of choosing sil
 - M4 completed the dashboard: `Dashboard.razor` composes the five status count tiles, `Components/Tasks/QuickAddForm.razor` (title-focused on load and after add, Enter submit, optional project and dependent phase select, reset, validation/service errors preserving inputs), `Components/Tasks/IndependentTasksPanel.razor` (shared rows, immediate done toggle, per-panel **Show completed** off on load, shared task form editing, confirmed deletes, empty states), and ordered project cards or the no-projects empty state. `TaskService.ListIndependentAsync` returns independent tasks in the shared task-list order. The shared task form moves tasks between independent, unphased, and phased placement from either the dashboard panel or project page.
 - M5 audited every requirement in [UX.md](docs/UX.md), [DATA_MODEL.md](docs/DATA_MODEL.md), and AC-01–AC-11 and fixed three gaps: project/phase/task updates now check record existence before input validation (stale edits consistently report not found), `ProjectService.ListAsync` sorts case-insensitively by name then Id to match quick-add and task-form lists, and a successful project-page task toggle clears earlier section warnings. All v1 screens, flows, edge cases, and accessibility/layout checks are implemented.
 - M6 finalized [README.md](README.md) with release status, feature list, verified commands, dashboard and project screenshots in `docs/screenshots/`, tech stack, structure, docs links, and license; verified a fresh clone of the public repository following only the README (restore, build, 144 tests, tool restore, run, sample data, restart persistence, clean `git status`); tagged and pushed `v1.0.0`; and marked the roadmap release checklist complete.
+- Post-v1 dark mode (29 December 2026, on `main`, untagged): `App.razor` sets `<html data-bs-theme="light">` and loads `wwwroot/theme.js` as a blocking `<head>` script before stylesheets. `theme.js` applies a stored `light|dark` choice from `localStorage` key `dev-project-tracker-theme` or the OS `prefers-color-scheme` fallback before first paint, follows live OS changes while no explicit choice is stored, and handles `[data-theme-toggle]` clicks by storing/applying the toggled theme. `Components/Layout/ThemeToggle.razor` is static markup inside `NavMenu`; CSS swaps its icon and **Dark mode**/**Light mode** label from `data-bs-theme`, giving an accessible action label and avoiding JS interop. Custom CSS uses theme-aware `--tracker-*` and Bootstrap variables, components use `bg-body`/`bg-body-secondary`/`text-body*`, and the reconnect modal and Blazor error UI use Bootstrap variables/button classes. Services, schema, data rules, and v1 behavior are unchanged; no new dependencies.
 - `TimeProvider` and the single `GetLocalToday()` helper are used by the dashboard, project page, and project form for today's local date; task/phase services use `TimeProvider.GetUtcNow()` for timestamps. Keep clock access centralized with no scattered `DateTime.Today` calls. Effective status is recalculated when pages load or reload.
 - EF Core SQLite and Design `10.0.16` are referenced; `dotnet-ef` `10.0.16` is pinned in `.config/dotnet-tools.json` and is usable from the repo root.
 - Tests include pure domain tests (effective status truth table/boundary, progress zero-task and percentage bounds, dashboard ordering and counts) and SQLite-backed tests (shared open in-memory connection, migrations applied) for project/phase/task validation and CRUD, task placement invariants and project-change phase resets, quick-add placement defaults, task ordering (including independent tasks) and done toggling, progress updates through task mutations, summary/progress inclusion and exclusion, delete counts, cascade behavior, and the local-date helper. No EF InMemory provider is used.
-- .NET SDK 10.0.116 is installed in WSL. M5 build, tests (144 passing, 0 warnings), and two-phase browser walkthrough were verified on 29 December 2026. The M5 walkthrough covers effective-status boundary/precedence/date moves and clears, whitespace validation and trimming, blank quick-add, stale toggle/edit/phase/project flows, mixed-placement phase/project delete confirmations updating after moves and deletes, cascade and independent-task survival, completed toggles/Show completed, missing project route, section order, labels, keyboard focus, desktop overflow, excluded controls, and restart persistence. The M4 walkthrough (quick-add dependency/Enter/reset/focus/service errors, independent panel editing/toggling/deletes/moves, shared task form, stale independent errors, restart persistence) also passed with no browser errors. M6 verified a fresh clone of the public repository using only the README (build, 144 tests, tool restore, run, sample data, restart persistence, clean `git status`) and ran final clean-state tests plus a fresh-database browser smoke. M2 and M3 walkthroughs were verified earlier the same day, and migration startup was verified for M0–M4.
+- .NET SDK 10.0.116 is installed in WSL. M5 build, tests (144 passing, 0 warnings), and two-phase browser walkthrough were verified on 29 December 2026. The M5 walkthrough covers effective-status boundary/precedence/date moves and clears, whitespace validation and trimming, blank quick-add, stale toggle/edit/phase/project flows, mixed-placement phase/project delete confirmations updating after moves and deletes, cascade and independent-task survival, completed toggles/Show completed, missing project route, section order, labels, keyboard focus, desktop overflow, excluded controls, and restart persistence. The M4 walkthrough (quick-add dependency/Enter/reset/focus/service errors, independent panel editing/toggling/deletes/moves, shared task form, stale independent errors, restart persistence) also passed with no browser errors. M6 verified a fresh clone of the public repository using only the README (build, 144 tests, tool restore, run, sample data, restart persistence, clean `git status`) and ran final clean-state tests plus a fresh-database browser smoke. M2 and M3 walkthroughs were verified earlier the same day, and migration startup was verified for M0–M4. Post-v1 dark mode was verified on 29 December 2026 with the build (0 warnings), all 144 tests, and a fresh-database two-phase Playwright walkthrough: OS dark default, live OS changes without a stored choice, invalid/blocked-storage fallbacks, keyboard and click toggling, visible label/icon and accessible action name, explicit persistence across reload and app restart, no white/light surfaces in dark mode, light/dark dashboards and project page, validation and badge readability, form wrappers, theme-aware Blazor error UI and reconnect modal, no horizontal overflow, and no browser errors. The M4 and M5 regression walkthroughs also passed against the updated UI after allowing the single approved theme toggle in the excluded-controls check.
 
 ## Non-negotiables
 
@@ -36,7 +37,7 @@ If two documents conflict, stop and surface the conflict instead of choosing sil
 - **EF Core + SQLite.** Migrations are committed; the database file is not. Use `IDbContextFactory<AppDbContext>` and short-lived contexts per operation.
 - **Single local user.** No authentication, authorization, telemetry, cloud calls, or external services. Bind to localhost only.
 - **SQLite lives at `App_Data/devtracker.db`** under the web project's content root. Never commit it or anything under `App_Data/`.
-- **Scope is fixed.** Do not add features from the out-of-scope list or new dependencies without explicit user approval. Put new ideas in the post-v1 backlog in `docs/ROADMAP.md`.
+- **Scope is fixed.** Do not add features from the out-of-scope list or new dependencies without explicit user approval. Put new ideas in the post-v1 backlog in `docs/ROADMAP.md`. Dark mode is the only approved post-v1 feature so far; additional themes/settings beyond the single light/dark toggle remain out of scope.
 - **No secrets or generated build output in git.** `bin/`, `obj/`, local databases, and IDE state stay ignored.
 
 ## Architecture at a glance
@@ -53,13 +54,13 @@ Blazor components/pages  →  services (validation + business rules)  →  EF Co
 
 ## Solution layout
 
-Final v1 layout (after Milestone 6):
+Current layout (v1 plus post-v1 dark mode):
 
 ```text
 .config/
   dotnet-tools.json              # dotnet-ef 10.0.16 local tool
 docs/
-  screenshots/                   # README dashboard + project page images
+  screenshots/                   # README light/dark dashboard + project page images
 DevProjectTracker.sln
 src/DevProjectTracker/
   DevProjectTracker.csproj       # EF Core Sqlite + Design 10.0.16
@@ -68,7 +69,7 @@ src/DevProjectTracker/
   Properties/launchSettings.json # HTTP profile: http://localhost:5025
   Components/
     App.razor, Routes.razor, _Imports.razor
-    Layout/                      # MainLayout, NavMenu, ReconnectModal
+    Layout/                      # MainLayout, NavMenu, ThemeToggle, ReconnectModal
     Pages/
       Dashboard.razor            # / (status tiles, ordered project cards, create form)
       ProjectPage.razor          # /projects/{ProjectId:int} (header, edit/delete, phases, unphased tasks)
@@ -117,7 +118,7 @@ src/DevProjectTracker/
       PhaseDeleteSummary.cs
       TaskInput.cs
       TaskDeleteSummary.cs
-  wwwroot/                       # Bootstrap assets, app.css, favicon
+  wwwroot/                       # Bootstrap assets, app.css, theme.js, favicon
   App_Data/                      # runtime only, gitignored
 tests/DevProjectTracker.Tests/
   DevProjectTracker.Tests.csproj
@@ -135,7 +136,7 @@ tests/DevProjectTracker.Tests/
     TestSupport.cs               # shared in-memory SQLite DB + fake clock
 ```
 
-M5–M6 added no new product features or schema changes: M5 hardened edge cases, expanded tests and UI checks; M6 finalized README/screenshots, verified a fresh clone, and tagged `v1.0.0`. The full v1 tree is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout). Keep this section updated when the structure changes.
+M5–M6 added no new product features or schema changes: M5 hardened edge cases, expanded tests and UI checks; M6 finalized README/screenshots, verified a fresh clone, and tagged `v1.0.0`. Post-v1 added only `ThemeToggle.razor`, `wwwroot/theme.js`, theme-aware styling, and related docs/screenshots. The full tree is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-solution-layout). Keep this section updated when the structure changes.
 
 ## Commands
 
@@ -196,7 +197,8 @@ dotnet ef migrations add <MigrationName> --project src/DevProjectTracker
 - Keep simple inline or dedicated forms; avoid JavaScript-dependent modal libraries. A confirmation step may be an inline panel or a simple dialog.
 - Preserve quick-add behavior: Enter submits, title-only is enough, project is optional, phase is enabled only after a project is chosen, and success clears all fields and returns focus to the title.
 - Status must be readable as text, not only by color. Use labels for inputs and real buttons/links for actions.
-- No search, filters, charts, sorting controls, drag-and-drop, or other unrequested UI.
+- Everything must remain usable in both light and dark themes. Use Bootstrap theme-aware classes/variables (`bg-body`, `bg-body-secondary`, `text-body`, `text-body-secondary`, `var(--bs-*)`) and the theme-aware `--tracker-*` CSS variables; do not add `bg-white`, `bg-light`, `text-dark`, hard-coded light backgrounds, or light-only `color-scheme` rules. Preserve the no-flash order in `App.razor` (`theme.js` before stylesheets) and the single navbar toggle's accessible action label.
+- No search, filters, charts, sorting controls, drag-and-drop, settings pages, extra themes, or other unrequested UI.
 
 ### Tests
 
@@ -238,7 +240,7 @@ For minor implementation details not fixed by the docs, choose the simplest opti
 
 ## Documentation upkeep
 
-- [README.md](README.md): user-facing overview, status, run commands, screenshots.
+- [README.md](README.md): user-facing overview, status, run commands, screenshots (including dark mode).
 - [PROJECT.md](PROJECT.md): scope and acceptance criteria — changes require explicit user approval.
 - [docs/UX.md](docs/UX.md), [docs/DATA_MODEL.md](docs/DATA_MODEL.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): keep in sync with behavior and design.
 - [docs/ROADMAP.md](docs/ROADMAP.md): check off tasks; update current status, actual completion dates, and post-v1 backlog.

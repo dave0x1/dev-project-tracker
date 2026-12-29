@@ -1,6 +1,6 @@
 # UX Specification
 
-This document defines the required screens, content, ordering, and interactions for Dev Project Tracker v1. Rules about status, progress, validation, and deletion are defined in [DATA_MODEL.md](DATA_MODEL.md) and are not repeated here except where they affect the UI.
+This document defines the required screens, content, ordering, and interactions for Dev Project Tracker v1, plus the approved post-v1 light/dark theme behavior in [Section 9](#9-theme-and-appearance-post-v1). Rules about status, progress, validation, and deletion are defined in [DATA_MODEL.md](DATA_MODEL.md) and are not repeated here except where they affect the UI.
 
 ## 1. Principles
 
@@ -292,11 +292,37 @@ If the delete fails, show an error and keep the current data visible.
 
 - Use semantic headings and real `<button>` / link elements.
 - Every input has a visible or programmatically associated label. Validation messages are associated with their fields where practical.
-- All actions are keyboard reachable. Quick-add focus behavior in [Section 3.3](#33-quick-add-task-form) is required.
+- All actions are keyboard reachable. Quick-add focus behavior in [Section 3.3](#33-quick-add-task-form) is required. The theme toggle has a visible focus indicator and an accessible name that states its action; its icons are hidden from assistive technology.
 - Status badges always include the status word; priority labels always include the priority word. Do not rely on color alone.
+- Text, controls, badges, alerts, validation messages, and focus indicators remain readable in both light and dark themes.
 - Use a simple, readable layout that works at typical desktop widths (the app is used from a desktop browser). A single-column layout at narrower widths is acceptable; a dedicated mobile design is not required.
 - Use Bootstrap components/classes and minimal custom CSS. Avoid low-contrast text and overly tiny controls.
 
-## 9. Explicitly excluded interactions
+## 9. Theme and appearance (post-v1)
 
-The following must not appear in v1: search boxes, status filters, sort menus, drag handles, bulk selection, charts, analytics widgets, calendar views, reminder controls, task overdue highlighting, import/export buttons, settings pages, account menus, or theme toggles.
+Light and dark mode apply across both the dashboard and project pages, including navigation, forms, cards, badges, alerts, dialogs, and error states. This is browser-local appearance state; it does not change tracker data, rules, or stored records.
+
+**Theme toggle**
+
+- One theme toggle appears in the main navigation on every page.
+- It is a real `<button>` reachable by keyboard and pointer. Its accessible name states the action: **Dark mode** when the app is light (a moon icon may accompany it) and **Light mode** when the app is dark (a sun icon may accompany it). Icons are decorative (`aria-hidden`).
+- Activating the toggle switches immediately between light and dark, updates the button label/icon, and saves the choice as an explicit preference.
+
+**Default and persistence**
+
+- On first use, when no explicit preference is saved in the browser, the app follows the system/browser `prefers-color-scheme` preference (light if unavailable). If the OS preference changes while the app is open and no explicit choice has been saved, the app follows the change live.
+- After the user chooses a theme with the toggle, that explicit `light` or `dark` choice is stored in browser `localStorage` under `dev-project-tracker-theme`. It overrides the OS preference and survives reloads, client-side navigation, and app restarts.
+- Clearing site data (or using a fresh browser profile) removes the explicit choice and returns to following the OS preference.
+- If `localStorage` is unavailable, the toggle still changes the theme for the current page, but the choice cannot persist.
+- The selected theme is applied before stylesheets load and before first paint, so a dark-mode user does not see a flash of the light theme on initial load.
+- No server-side preference, account sync, settings page, or themes beyond light and dark are added.
+
+**Implementation constraints**
+
+- Use Bootstrap 5.3 color modes (`data-bs-theme` on `<html>`) and its theme-aware CSS variables. Custom CSS colours are defined for both themes rather than hard-coded for light.
+- Use theme-aware Bootstrap classes such as `bg-body` and `bg-body-secondary` instead of `bg-white`, `bg-light`, or light-only text colours.
+- Dark mode may not introduce browser console/page errors or horizontal overflow at supported desktop widths.
+
+## 10. Explicitly excluded interactions
+
+Outside the single light/dark toggle described in [Section 9](#9-theme-and-appearance-post-v1), the following must not appear: search boxes, status filters, sort menus, drag handles, bulk selection, charts, analytics widgets, calendar views, reminder controls, task overdue highlighting, import/export buttons, settings pages, account menus, or additional theme controls.

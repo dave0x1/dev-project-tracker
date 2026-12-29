@@ -2,7 +2,7 @@
 
 **A local, single-user dashboard for organizing development projects and the ad-hoc tasks around them — built end to end in C#.**
 
-> **Project status:** **v1.0.0 — released 29 December 2026.** All milestones are complete. The app covers project, phase, and task management, effective-status counts and ordered project cards on the dashboard, quick-add task capture, the Independent tasks panel, and accurate delete confirmations and cascades. See the [Roadmap](docs/ROADMAP.md) for the release checklist and post-v1 backlog.
+> **Project status:** **v1.0.0 — released 29 December 2026.** All v1 milestones are complete. The app covers project, phase, and task management, effective-status counts and ordered project cards on the dashboard, quick-add task capture, the Independent tasks panel, and accurate delete confirmations and cascades. A post-v1 update on `main` adds **light/dark mode** (not part of the tagged `v1.0.0` release). See the [Roadmap](docs/ROADMAP.md) for release history and the post-v1 backlog.
 
 **Repository:** <https://github.com/dave0x1/dev-project-tracker>  
 **Release:** [v1.0.0](https://github.com/dave0x1/dev-project-tracker/releases/tag/v1.0.0)
@@ -29,35 +29,42 @@ It is also a learning project: a hands-on way to learn C#/.NET and Blazor, and t
 - **Progress** — every project shows completed ÷ all project-owned tasks (phased and unphased); independent tasks are excluded. Zero tasks shows “No tasks yet.”
 - **Safe deletes** — task, phase, and project deletes require confirmation and show the affected task/phase counts. Deleting a phase removes its tasks only; deleting a project removes its phases and owned tasks while independent tasks and other projects remain untouched.
 - **Local persistence** — everything is saved in a SQLite database on your machine; no accounts, telemetry, or external services.
+- **Light and dark mode (post-v1)** — switch themes from the navbar toggle. First use follows your system/browser preference; an explicit choice is saved in `localStorage` and restored without a light flash on load. The theme applies across both pages, forms, cards, badges, validation, and error/reconnect UI without changing tracker data.
 
-The full v1 scope and acceptance criteria are in [PROJECT.md](PROJECT.md), with screen behavior in [docs/UX.md](docs/UX.md) and rules in [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
+The frozen v1 scope and acceptance criteria are in [PROJECT.md](PROJECT.md), with screen behavior (including dark mode) in [docs/UX.md](docs/UX.md) and rules in [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
 
 ## Screenshots
 
-### Dashboard
+### Dashboard — light mode
 
 Status counts, quick-add, independent tasks, and ordered project cards with progress:
 
-![Dev Project Tracker dashboard with status tiles, quick-add form, independent tasks, and project cards](docs/screenshots/dashboard.png)
+![Dev Project Tracker light-mode dashboard with status tiles, quick-add form, independent tasks, and project cards](docs/screenshots/dashboard.png)
 
-### Project page
+### Dashboard — dark mode
+
+The same dashboard with the navbar theme toggle set to dark mode:
+
+![Dev Project Tracker dark-mode dashboard with dark cards, forms, badges, and progress bars](docs/screenshots/dashboard-dark.png)
+
+### Project page — light mode
 
 Project header with dates and progress, followed by phases and unphased tasks:
 
-![Dev Project Tracker project page showing an Ongoing project with phases and unphased tasks](docs/screenshots/project-page.png)
+![Dev Project Tracker project page showing an Ongoing project with phases, unphased tasks, and the theme toggle in the navbar](docs/screenshots/project-page.png)
 
 ## Tech stack
 
 | Concern | Choice |
 |---|---|
 | Language / runtime | C# on .NET 10 LTS |
-| UI | Blazor Web App with Interactive Server rendering, Bootstrap styling, minimal custom CSS |
+| UI | Blazor Web App with Interactive Server rendering, Bootstrap 5.3 color modes (light/dark), minimal custom CSS |
 | Data | EF Core 10 + SQLite with committed migrations |
 | Tests | xUnit — pure domain tests, SQLite-backed service tests, and form-model tests |
 | Hosting | Local only — runs with `dotnet run`, viewed in a desktop browser at localhost |
 | Tools | `dotnet-ef` 10.0.16 pinned as a local tool in `.config/dotnet-tools.json` |
 
-The architecture is deliberately small: Blazor components call services, services enforce validation and business rules, and EF Core persists to SQLite through short-lived contexts. There is no separate API project, JavaScript framework, or npm build.
+The architecture is deliberately small: Blazor components call services, services enforce validation and business rules, and EF Core persists to SQLite through short-lived contexts. There is no separate API project, JavaScript framework, or npm build. A small static `theme.js` script handles the browser-local light/dark preference before first paint; no JS interop package is used.
 
 ## Getting started
 
@@ -96,6 +103,8 @@ The test suite has 144 passing tests covering:
 - **Services (SQLite-backed):** project, phase, and task CRUD and validation; date rules; whitespace trimming and normalization; task placement invariants and project-change phase resets; quick-add defaults; independent tasks and task-list ordering; done toggling; progress updates through task mutations; summary/progress inclusion and exclusion; delete confirmation counts; cascade behavior; stale-record updates; case-insensitive project ordering; and the local-date helper.
 - **Form models:** defaults, edit copies, date-range validation, whitespace-only required fields, and task placement validation.
 
+Dark mode is browser-local client-side behavior, so it is verified by the fresh-database browser walkthrough described in [docs/ROADMAP.md](docs/ROADMAP.md#dark-mode-approved-and-completed-29-dec-2026) rather than xUnit tests.
+
 ### Development tools
 
 EF Core migrations use the `dotnet-ef` 10.0.16 tool pinned in `.config/dotnet-tools.json`. After cloning, restore it with:
@@ -126,7 +135,7 @@ dotnet ef migrations add <MigrationName> --project src/DevProjectTracker --outpu
 ├── src/
 │   └── DevProjectTracker/
 │       ├── Components/
-│       │   ├── Layout/                # MainLayout, NavMenu, ReconnectModal
+│       │   ├── Layout/                # MainLayout, NavMenu, ThemeToggle, ReconnectModal
 │       │   ├── Pages/                 # Dashboard (/), ProjectPage (/projects/{id}), Error, NotFound
 │       │   ├── Phases/                # PhaseForm + PhaseFormModel
 │       │   ├── Projects/              # ProjectCard, ProjectForm(+Model), badge/progress displays
@@ -135,7 +144,7 @@ dotnet ef migrations add <MigrationName> --project src/DevProjectTracker --outpu
 │       ├── Data/                      # AppDbContext + committed migrations
 │       ├── Domain/                    # entities, enums, status/progress/dashboard rules
 │       ├── Services/                  # ProjectService, PhaseService, TaskService + models
-│       ├── wwwroot/                   # Bootstrap assets, app.css, favicon
+│       ├── wwwroot/                   # Bootstrap assets, app.css, theme.js, favicon
 │       ├── App_Data/                  # runtime SQLite database (gitignored)
 │       ├── Program.cs                 # DI, database path, startup migrations
 │       └── DevProjectTracker.csproj
@@ -170,7 +179,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full layout and layer r
 
 **In v1:** projects, phases, and tasks; dashboard with status counts and project cards; automatic Behind status; quick-add; independent tasks; SQLite persistence; automated tests; public repository with README and screenshots.
 
-**Not in v1:** accounts or multi-user support, cloud sync or hosting, Git integration, search/filtering, sort controls, drag-and-drop reordering, charts, reminders, task-overdue highlighting, import/export, and mobile support. See [PROJECT.md](PROJECT.md#out-of-scope-for-v1) and the post-v1 backlog in [docs/ROADMAP.md](docs/ROADMAP.md#post-v1-backlog).
+**Post-v1 on `main`:** light/dark mode with a navbar toggle, OS-preference default, local persistence, and no flash on load (not yet in a tagged release).
+
+**Not in v1:** accounts or multi-user support, cloud sync or hosting, Git integration, search/filtering, sort controls, drag-and-drop reordering, charts, reminders, task-overdue highlighting, import/export, mobile support, and themes beyond light/dark. See [PROJECT.md](PROJECT.md#out-of-scope-for-v1) and the post-v1 backlog in [docs/ROADMAP.md](docs/ROADMAP.md#post-v1-backlog).
 
 ## License
 

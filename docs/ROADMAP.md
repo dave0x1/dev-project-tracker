@@ -1,6 +1,6 @@
 # Roadmap and Release Plan
 
-This is the working checklist for v1. Update checkboxes and the status table as work completes. Scope is defined in [PROJECT.md](../PROJECT.md); required behavior is in [UX.md](UX.md) and [DATA_MODEL.md](DATA_MODEL.md).
+This is the working checklist for v1 and approved post-v1 work. Update checkboxes and the status table as work completes. Scope is defined in [PROJECT.md](../PROJECT.md); required behavior is in [UX.md](UX.md) and [DATA_MODEL.md](DATA_MODEL.md). The v1.0.0 release is frozen; later changes land on `main` as separate post-v1 work.
 
 ## Current status
 
@@ -14,9 +14,10 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 | M4 Quick-add and independent tasks | **Complete** — 29 Dec 2026 (planned 9–10 Jan 2027; working end-to-end slice reached) |
 | M5 Hardening | **Complete** — 29 Dec 2026 (planned 11–13 Jan 2027) |
 | M6 Documentation and release | **Complete** — 29 Dec 2026 (planned 14–15 Jan 2027) |
-| Current milestone | **v1 complete** — `v1.0.0` tagged and pushed 29 Dec 2026 |
-| Working end-to-end slice | Reached **29 Dec 2026** (due Sunday 10 Jan 2027) |
 | v1 release | Released **29 Dec 2026** as `v1.0.0` (target Friday 15 Jan 2027) |
+| Post-v1 dark mode | **Complete** — 29 Dec 2026 on `main`; no new tag/release |
+| Current milestone | **v1.0.0 released; post-v1 dark mode complete** — 29 Dec 2026 |
+| Working end-to-end slice | Reached **29 Dec 2026** (due Sunday 10 Jan 2027) |
 | Contingency | Weekend 16–17 Jan 2027 |
 | Effort budget | 2–3 h/day; ~34–51 h available; ~33–49 h estimated |
 
@@ -137,6 +138,20 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 
 **Release:** `v1.0.0` — 29 December 2026. Public repository: <https://github.com/dave0x1/dev-project-tracker>.
 
+## Post-v1 features
+
+Approved post-v1 work lands on `main` after the frozen `v1.0.0` tag unless a new release is requested. Each approved feature gets explicit scope in [PROJECT.md](../PROJECT.md), UX/architecture notes where relevant, and a decision entry.
+
+### Dark mode (approved and completed 29 Dec 2026)
+
+- [x] Add Bootstrap 5.3 color modes with `data-bs-theme="light|dark"` and a single navbar toggle using accessible action labels (**Dark mode** / **Light mode**) and decorative icons
+- [x] Add an early `<head>` theme script (`wwwroot/theme.js`) that applies the stored or OS-preferred theme before stylesheets/first paint, saves explicit choices in `localStorage`, and follows live OS changes only when no explicit choice is stored
+- [x] Make all existing surfaces theme-aware: navbar/header, cards, form wrappers, badges, validation, focus rings, links, native controls, reconnect modal, and Blazor error UI; remove light-only colors
+- [x] Verify build and existing tests; run a fresh-database two-phase browser walkthrough covering OS default/live changes, keyboard and click toggling, focus and accessible name, no light-only surfaces in dark mode, readable forms/validation/badges, dashboard and project page, no overflow, persistence across reload and app restart, and no browser errors
+- [x] Update README (feature, dark-mode screenshot, structure), PROJECT, UX, ARCHITECTURE, AGENTS, this roadmap, and decision D-009
+
+**Result:** Light/dark mode is implemented across the dashboard and project pages with no schema, service, or v1 behavior changes and no new dependencies. The theme toggle lives in the navbar; first use follows the OS preference, and explicit choices persist in browser `localStorage` across reloads and app restarts. Bootstrap color modes plus theme-aware custom CSS and component classes cover forms, cards, badges, validation, focus, reconnect, and error UI. `dotnet build` succeeded with 0 warnings, all 144 existing tests passed, and the two-phase fresh-database Playwright theme walkthrough passed with no browser errors, including the Blazor error UI, reconnect modal, blocked-storage fallback, no overflow, and persistence across an app restart. The M4 and M5 regression walkthroughs also passed against the updated UI with no browser errors. README and docs/screenshots were refreshed for the new toggle and dark-mode dashboard. No new tag or GitHub release was created; `v1.0.0` remains the released baseline.
+
 ## Schedule notes and contingency
 
 - The plan is sized for 2–3 hours per day. If a day slips, the first response is to reduce polish or optional work, not scope.
@@ -145,7 +160,7 @@ This is the working checklist for v1. Update checkboxes and the status table as 
 
 ## Post-v1 backlog
 
-Not part of v1. Items require explicit approval and a new plan before implementation.
+Not part of v1. Items require explicit approval and a new plan before implementation. Dark mode was approved and completed (see [Post-v1 features](#post-v1-features)); remaining ideas:
 
 - Search, status filters, sort menus, grouping options
 - Drag-and-drop reordering for phases/tasks and manual task ordering
@@ -155,5 +170,5 @@ Not part of v1. Items require explicit approval and a new plan before implementa
 - Import/export, backup/restore
 - Authentication, multi-user support, cloud sync, hosted deployment
 - Git/GitHub integration
-- Mobile/PWA support, themes/dark mode, localization
+- Mobile/PWA support, localization, additional themes beyond light/dark
 - GitHub Actions CI, demo seed data, component tests (bUnit)
