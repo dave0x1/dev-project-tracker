@@ -1,0 +1,163 @@
+using DevProjectTracker.Data;
+using DevProjectTracker.Domain;
+using DevProjectTracker.Services.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace DevProjectTracker.Services;
+
+public sealed class ProjectService(
+    IDbContextFactory<AppDbContext> dbContextFactory,
+    TimeProvider timeProvider)
+{
+    private const string ProjectNotFoundMessage = "Project was not found. It may have already been deleted.";
+
+    public async Task<IReadOnlyList<Project>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await db.Projects
+            .AsNoTracking()
+            .OrderBy(project => project.Name)
+            .ThenBy(project => project.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await db.Projects
+            .AsNoTracking()
+            .FirstOrDefaultAsync(project => project.Id == id, cancellationToken);
+    }
+
+    public async Task<Project> CreateAsync(ProjectInput input, CancellationToken cancellationToken = default)
+    {
+        var validInput = ValidateAndNormalize(input);
+        var now = timeProvider.GetUtcNow();
+
+        var project = new Project
+        {
+            Name = validInput.Name,
+            Description = validInput.Description,
+            Status = validInput.Status,
+            StartDate = validInput.StartDate,
+            ProposedEndDate = validInput.ProposedEndDate,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        db.Projects.Add(project);
+        await db.SaveChangesAsync(cancellationToken);
+
+        return project;
+    }
+
+    public async Task<Project> UpdateAsync(
+        int id,
+        ProjectInput input,
+        CancellationToken cancellationToken = default)
+    {
+        var validInput = ValidateAndNormalize(input);
+
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var project = await db.Projects.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        if (project is null)
+        {
+            throw new ServiceNotFoundException(ProjectNotFoundMessage);
+        }
+
+        project.Name = validInput.Name;
+        project.Description = validInput.Description;
+        project.Status = validInput.Status;
+        project.StartDate = validInput.StartDate;
+        project.ProposedEndDate = validInput.ProposedEndDate;
+        project.UpdatedAt = timeProvider.GetUtcNow();
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        return project;
+    }
+
+    /// <summary>
+    /// Returns the current phase and task counts for the delete confirmation, or null when the project
+    /// no longer exists.
+    /// </summary>
+    public async Task<ProjectDeleteSummary?> GetDeleteSummaryAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await db.Projects
+            .AsNoTracking()
+            .Where(project => project.Id == id)
+            .Select(project => new ProjectDeleteSummary(
+                project.Name,
+                project.Phases.Count,
+                project.Tasks.Count))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var project = await db.Projects.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        if (project is null)
+        {
+            throw new ServiceNotFoundException(ProjectNotFoundMessage);
+        }
+
+        db.Projects.Remove(project);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static ValidatedProject ValidateAndNormalize(ProjectInput input)
+    {
+        var errors = new List<string>();
+
+        var name = input.Name?.Trim() ?? string.Empty;
+        if (name.Length == 0)
+        {
+            errors.Add("Project name is required.");
+        }
+
+        if (!Enum.IsDefined(input.Status))
+        {
+            errors.Add("Project status must be Not started, Ongoing, Paused, or Done.");
+        }
+
+        if (input.StartDate is { } startDate
+            && input.ProposedEndDate is { } proposedEndDate
+            && proposedEndDate < startDate)
+        {
+            errors.Add("Proposed end date must be on or after the start date.");
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new ServiceValidationException(errors);
+        }
+
+        var description = string.IsNullOrWhiteSpace(input.Description)
+            ? null
+            : input.Description.Trim();
+
+        return new ValidatedProject(
+            name,
+            description,
+            input.Status,
+            input.StartDate,
+            input.ProposedEndDate);
+    }
+
+    private sealed record ValidatedProject(
+        string Name,
+        string? Description,
+        ProjectStatus Status,
+        DateOnly? StartDate,
+        DateOnly? ProposedEndDate);
+}
