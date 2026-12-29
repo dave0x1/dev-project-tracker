@@ -24,6 +24,20 @@ a, .btn-link {
     white-space: pre-line;
 }
 
+.project-card {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.project-card:hover {
+    border-color: #1b6ec2;
+    box-shadow: 0 0 0 0.15rem rgba(27, 110, 194, 0.2);
+}
+
+.project-card:focus-visible {
+    outline: 2px solid #1b6ec2;
+    outline-offset: 2px;
+}
+
 h1:focus {
     outline: none;
 }

@@ -1,0 +1,19 @@
+<span class="badge rounded-pill @GetCssClass(Status)">@Status.ToDisplayLabel()</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public EffectiveProjectStatus Status { get; set; }
+
+    private static string GetCssClass(EffectiveProjectStatus status)
+    {
+        return status switch
+        {
+            EffectiveProjectStatus.Behind => "text-bg-danger",
+            EffectiveProjectStatus.Ongoing => "text-bg-primary",
+            EffectiveProjectStatus.NotStarted => "text-bg-secondary",
+            EffectiveProjectStatus.Paused => "text-bg-warning",
+            EffectiveProjectStatus.Done => "text-bg-success",
+            _ => "text-bg-light text-dark border"
+        };
+    }
+}

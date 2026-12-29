@@ -39,6 +39,10 @@
             }
         </InputSelect>
         <ValidationMessage For="() => Model.Status" />
+        @if (_behindStatusNote is not null)
+        {
+            <p class="form-text mb-0" role="note">@_behindStatusNote</p>
+        }
     </div>
 
     <div class="row g-3 mb-2">
@@ -88,13 +92,29 @@
 
     private bool _saving;
 
+    private string? _behindStatusNote;
+
     private bool IsEdit => Project is not null;
 
     protected override void OnInitialized()
     {
-        Model = Project is null
-            ? ProjectFormModel.ForCreate(TimeProvider.GetLocalToday())
-            : ProjectFormModel.ForEdit(Project);
+        var today = TimeProvider.GetLocalToday();
+
+        if (Project is null)
+        {
+            Model = ProjectFormModel.ForCreate(today);
+            return;
+        }
+
+        Model = ProjectFormModel.ForEdit(Project);
+
+        if (Project.ProposedEndDate is { } endDate
+            && ProjectStatusCalculator.GetEffectiveStatus(Project.Status, endDate, today) == EffectiveProjectStatus.Behind)
+        {
+            _behindStatusNote =
+                $"This project currently shows as Behind because the proposed end date ({DateDisplay.Format(endDate)}) has passed. " +
+                "Behind is calculated from the end date; choose the project's manual status here.";
+        }
     }
 
     private async Task SaveAsync()

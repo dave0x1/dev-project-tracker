@@ -1,5 +1,6 @@
 @page "/projects/{ProjectId:int}"
 @inject ProjectService ProjectService
+@inject TimeProvider TimeProvider
 @inject NavigationManager NavigationManager
 
 <PageTitle>@(_project?.Name ?? "Project") · Dev Project Tracker</PageTitle>
@@ -33,9 +34,12 @@ else
         <div class="alert alert-warning" role="alert">@_pageMessage</div>
     }
 
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-2">
         <div>
-            <h1 class="mb-1">@_project.Name</h1>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <h1 class="mb-0">@_project.Name</h1>
+                <ProjectStatusBadge Status="@EffectiveStatus" />
+            </div>
             @if (!string.IsNullOrWhiteSpace(_project.Description))
             {
                 <p class="text-body-secondary mb-0 project-description">@_project.Description</p>
@@ -51,12 +55,19 @@ else
         }
     </div>
 
+    @if (EffectiveStatus == EffectiveProjectStatus.Behind && _project.ProposedEndDate is { } proposedEndDate)
+    {
+        <div class="alert alert-warning py-2 mb-3" role="note">
+            Shown as Behind because the proposed end date (@DateDisplay.Format(proposedEndDate)) has passed.
+        </div>
+    }
+
     @if (_editing)
     {
-        <div class="card mb-4">
+        <div class="card">
             <div class="card-body">
                 <ProjectForm Project="@_project"
-                             OnSaved="HandleProjectSaved"
+                             OnSaved="HandleProjectSavedAsync"
                              OnCancel="CancelEdit"
                              OnNotFound="HandleProjectMissingAsync" />
             </div>
@@ -74,10 +85,7 @@ else
 
         <div class="card">
             <div class="card-body">
-                <dl class="row mb-0">
-                    <dt class="col-sm-3">Status</dt>
-                    <dd class="col-sm-9">@_project.Status.ToDisplayLabel()</dd>
-
+                <dl class="row mb-0 gy-3">
                     <dt class="col-sm-3">Start date</dt>
                     <dd class="col-sm-9">
                         @(_project.StartDate is { } startDate ? DateDisplay.Format(startDate) : "No start date")
@@ -85,7 +93,12 @@ else
 
                     <dt class="col-sm-3">Proposed end date</dt>
                     <dd class="col-sm-9">
-                        @(_project.ProposedEndDate is { } proposedEndDate ? DateDisplay.Format(proposedEndDate) : "No end date")
+                        @(_project.ProposedEndDate is { } endDate ? DateDisplay.Format(endDate) : "No end date")
+                    </dd>
+
+                    <dt class="col-sm-3">Progress</dt>
+                    <dd class="col-sm-9">
+                        <ProjectProgressDisplay Progress="@_progress" Label="@($"{_project.Name} progress")" />
                     </dd>
                 </dl>
             </div>
@@ -98,6 +111,8 @@ else
     public int ProjectId { get; set; }
 
     private Project? _project;
+    private ProjectProgress _progress = new(0, 0);
+    private DateOnly _today;
     private bool _loading = true;
     private bool _editing;
     private bool _confirmingDelete;
@@ -105,10 +120,15 @@ else
     private bool _deleting;
     private string? _pageMessage;
 
+    private EffectiveProjectStatus EffectiveStatus => _project is null
+        ? EffectiveProjectStatus.NotStarted
+        : ProjectStatusCalculator.GetEffectiveStatus(_project, _today);
+
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
         _project = null;
+        _progress = new ProjectProgress(0, 0);
         _editing = false;
         _confirmingDelete = false;
         _deleteSummary = null;
@@ -120,7 +140,10 @@ else
 
     private async Task LoadProjectAsync()
     {
-        _project = await ProjectService.GetByIdAsync(ProjectId);
+        _today = TimeProvider.GetLocalToday();
+        var summary = await ProjectService.GetSummaryAsync(ProjectId);
+        _project = summary?.Project;
+        _progress = summary?.Progress ?? new ProjectProgress(0, 0);
     }
 
     private void StartEdit()
@@ -136,11 +159,11 @@ else
         _editing = false;
     }
 
-    private void HandleProjectSaved(Project project)
+    private async Task HandleProjectSavedAsync(Project savedProject)
     {
-        _project = project;
         _pageMessage = null;
         _editing = false;
+        await LoadProjectAsync();
     }
 
     private async Task HandleProjectMissingAsync(string message)

@@ -1,5 +1,6 @@
 @page "/"
 @inject ProjectService ProjectService
+@inject TimeProvider TimeProvider
 
 <PageTitle>Dev Project Tracker</PageTitle>
 
@@ -24,54 +25,76 @@
 {
     <p role="status">Loading projects...</p>
 }
-else if (_projects.Count == 0)
-{
-    <div class="card">
-        <div class="card-body text-body-secondary">
-            No projects yet. Create your first project to get started.
-        </div>
-    </div>
-}
 else
 {
-    <div class="list-group">
-        @foreach (var project in _projects)
-        {
-            <a class="list-group-item list-group-item-action" href="@($"/projects/{project.Id}")">
-                <div class="d-flex justify-content-between align-items-start gap-3">
-                    <div>
-                        <div class="fw-semibold">@project.Name</div>
-                        @if (!string.IsNullOrWhiteSpace(project.Description))
-                        {
-                            <div class="text-body-secondary small project-description">@project.Description</div>
-                        }
+    <section class="mb-4" aria-label="Project status summary">
+        <div class="row row-cols-2 row-cols-md-5 g-3">
+            @foreach (var status in Enum.GetValues<EffectiveProjectStatus>())
+            {
+                <div class="col">
+                    <div class="card h-100 text-center status-summary-tile" data-status="@status">
+                        <div class="card-body py-3">
+                            <div class="small text-body-secondary">@status.ToDisplayLabel()</div>
+                            <div class="fs-3 fw-semibold">@_statusCounts[status]</div>
+                        </div>
                     </div>
-                    <span class="badge text-bg-light border">@project.Status.ToDisplayLabel()</span>
                 </div>
-                <div class="text-body-secondary small mt-2">
-                    Start: @(project.StartDate is { } startDate ? DateDisplay.Format(startDate) : "No start date")
-                    <span aria-hidden="true">·</span>
-                    Proposed end: @(project.ProposedEndDate is { } proposedEndDate ? DateDisplay.Format(proposedEndDate) : "No end date")
-                </div>
-            </a>
-        }
-    </div>
+            }
+        </div>
+    </section>
+
+    @if (_projects.Count == 0)
+    {
+        <div class="card">
+            <div class="card-body text-body-secondary">
+                No projects yet. Create your first project to get started.
+            </div>
+        </div>
+    }
+    else
+    {
+        <section aria-label="Projects">
+            <div class="row row-cols-1 row-cols-xl-2 g-3">
+                @foreach (var project in _projects)
+                {
+                    <div class="col">
+                        <ProjectCard Project="@project"
+                                     EffectiveStatus="@ProjectStatusCalculator.GetEffectiveStatus(project, _today)"
+                                     Progress="@_progressByProjectId[project.Id]" />
+                    </div>
+                }
+            </div>
+        </section>
+    }
 }
 
 @code {
     private IReadOnlyList<Project> _projects = [];
+    private IReadOnlyDictionary<int, ProjectProgress> _progressByProjectId = new Dictionary<int, ProjectProgress>();
+    private IReadOnlyDictionary<EffectiveProjectStatus, int> _statusCounts =
+        Enum.GetValues<EffectiveProjectStatus>().ToDictionary(status => status, _ => 0);
+    private DateOnly _today;
     private bool _loading = true;
     private bool _showCreateForm;
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadProjectsAsync();
+        await LoadDashboardAsync();
         _loading = false;
     }
 
-    private async Task LoadProjectsAsync()
+    private async Task LoadDashboardAsync()
     {
-        _projects = await ProjectService.ListAsync();
+        _today = TimeProvider.GetLocalToday();
+        var summaries = await ProjectService.ListSummariesAsync();
+
+        _progressByProjectId = summaries.ToDictionary(
+            summary => summary.Project.Id,
+            summary => summary.Progress);
+
+        var projects = summaries.Select(summary => summary.Project).ToList();
+        _projects = ProjectDashboard.OrderCards(projects, _today);
+        _statusCounts = ProjectDashboard.CountByEffectiveStatus(projects, _today);
     }
 
     private void OpenCreateForm()
@@ -87,6 +110,6 @@ else
     private async Task HandleProjectCreatedAsync(Project project)
     {
         _showCreateForm = false;
-        await LoadProjectsAsync();
+        await LoadDashboardAsync();
     }
 }
