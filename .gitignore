@@ -1,0 +1,39 @@
+# Build output and artifacts
+bin/
+obj/
+artifacts/
+
+# Local SQLite database and sidecar files
+App_Data/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Test results and coverage
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# IDE and user-specific files
+.vs/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local secrets and overrides
+appsettings.*.local.json
+secrets.json
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

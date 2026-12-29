@@ -1,0 +1,67 @@
+# Decision Log
+
+This is a lightweight architecture/decision record for choices that shape the product. Do not rewrite history: append new entries and mark older ones as superseded if they change.
+
+## D-001 — C# end to end with Blazor Web App (Interactive Server)
+
+- **Date:** 2026-12-29
+- **Status:** Accepted
+- **Context:** The frontend was undecided. The project is also a learning vehicle for C# and for building a frontend in C#, and the app runs locally for one user.
+- **Decision:** Build the UI with Blazor Web App using Interactive Server rendering and Bootstrap. Use one web project with no separate API project and no JavaScript framework.
+- **Consequences:** The whole app is C#, with server-side C# event handling and direct access to SQLite. No JavaScript build toolchain or API contract is needed. The app requires the .NET server to be running; WebAssembly/offline clients and a separate public API are not available in v1.
+
+## D-002 — .NET 10 LTS, EF Core, SQLite, local single user
+
+- **Date:** 2026-12-29
+- **Status:** Accepted
+- **Context:** The app is a personal daily-use tool that should run locally in WSL with minimal operational work and teach standard .NET data access.
+- **Decision:** Use .NET 10 LTS, EF Core with the SQLite provider and migrations, and a single local database file at `App_Data/devtracker.db`. It is a single-user app bound to localhost with no authentication, telemetry, or external services.
+- **Consequences:** Setup is just `dotnet run`; data stays on the machine and is ignored by git. There is no multi-user concurrency, cloud sync, hosted demo, or auth layer. EF Core InMemory is not used for tests because it does not enforce relational cascades.
+
+## D-003 — Projects own non-sequential phases; tasks have optional project and phase
+
+- **Date:** 2026-12-29
+- **Status:** Accepted
+- **Context:** Phases are useful groupings but not necessarily sequential stages. The user also needs to track minor tasks that are not part of any project.
+- **Decision:** A project has zero or more phases in creation order with no current-phase concept. A task may have no project and no phase (independent), a project without a phase (unphased project task), or a project with a phase belonging to it. The service layer enforces the phase/project invariant. Deleting a phase cascades to its tasks; deleting a project cascades to its phases and all its tasks; independent tasks are unaffected.
+- **Consequences:** There is no “current phase” or phase completion model. Tasks can be moved between placements through the full task form. Database foreign keys alone cannot ensure phase and project match, so service validation and tests are required.
+
+## D-004 — Four manual statuses; Behind is derived with Paused/Done precedence
+
+- **Date:** 2026-12-29
+- **Status:** Accepted
+- **Context:** “Behind” should update automatically when a proposed end date passes, while Not started, Ongoing, Paused, and Done are intentional user choices.
+- **Decision:** Store only Not started, Ongoing, Paused, and Done. Compute the displayed status as: Done stays Done; Paused stays Paused; otherwise if a proposed end date exists and today's local date is later than it, show Behind; otherwise show the manual status. Never store or offer Behind as a selection. Recalculate when pages/actions load; do not add a background job or live midnight timer.
+- **Consequences:** A paused project never turns Behind, and a Done project never does either. With no proposed end date, Behind is impossible. The dashboard status counts include Behind as a fifth bucket. Extending a date or resuming a paused project recalculates on the next load. Tests pass an explicit “today” and cover the boundary where end date equals today.
+
+## D-005 — Dashboard quick-add and an Independent tasks panel; no separate Tasks page
+
+- **Date:** 2026-12-29
+- **Status:** Accepted
+- **Context:** The only extra feature requested beyond CRUD and the dashboard was quick-add task. Standalone tasks must work without a project.
+- **Decision:** Put a title-first quick-add form on the dashboard. Project is optional; phase is enabled only after a project is selected and lists only that project's phases. Successful submits save defaults, reset all fields, and return focus to the title. Project-less tasks appear in an Independent tasks panel on the dashboard with edit/delete and a **Show completed** toggle. There is no dedicated Tasks page in v1.
+- **Consequences:** The dashboard is the single capture and review surface for ad-hoc tasks. Project tasks are managed on project pages. Completed tasks are hidden by default in each task list, with a per-list toggle.
+
+## D-006 — Progress is derived from project-owned tasks only; deterministic ordering
+
+- **Date:** 2026-12-29
+- **Status:** Accepted
+- **Context:** Progress and list order must stay consistent without stored counters or manual ordering.
+- **Decision:** Project progress = completed tasks ÷ all tasks with that project, including phased and unphased tasks; independent tasks are excluded; zero tasks displays “No tasks yet.” Dashboard cards sort by effective status (Behind, Ongoing, Not started, Paused, Done), then proposed end date ascending with no date last, then name, then Id. Phases use creation order. Tasks show open first ordered by due date (no date last) then creation order, with completed tasks hidden behind a toggle. No manual reordering, search, filters, or sort controls exist.
+- **Consequences:** Moving or completing a task immediately affects live progress on the next load. Progress is never stored. There is no drag-and-drop or custom ordering feature in v1.
+
+## D-007 — Simple layered architecture, SQLite-backed tests, docs as source of truth
+
+- **Date:** 2026-12-29
+- **Status:** Accepted
+- **Context:** The developer is a C# beginner and the project should teach fundamentals without architectural overhead, while remaining reliable enough for daily use.
+- **Decision:** Use Blazor components → services → EF Core, with pure domain helpers for status and progress. Components never use `AppDbContext` directly. Services use short-lived contexts from `IDbContextFactory`. Tests use xUnit plus SQLite (shared open in-memory connection) for relational behavior, and pure unit tests for calculators with explicit dates. Documentation (PROJECT, UX, DATA_MODEL, ARCHITECTURE, ROADMAP, this log) is the source of truth and ships with code changes.
+- **Consequences:** No repository layer, CQRS, mediator, mapping library, client state library, or Docker. Correctness relies on service tests, a manual browser walkthrough, and keeping docs current. UI component test infrastructure is deferred.
+
+## D-008 — Public repository, docs-first, MIT license, fixed v1 timeline
+
+- **Date:** 2026-12-29
+- **Status:** Accepted
+- **Context:** A goal is to share something built and learn in public. Availability is roughly 2–3 hours per day in WSL.
+- **Decision:** Start with complete documentation, then build a working end-to-end slice by 10 January 2027 and v1 by 15 January 2027, with 16–17 January as contingency. Publish under the MIT license in a public GitHub repository with README, screenshots, tests, and a `v1.0.0` tag. Keep v1 scope frozen.
+- **Consequences:** Optional improvements wait for the post-v1 backlog. Any scope change requires explicit approval and updates to PROJECT.md. The README must accurately distinguish planned commands from implemented ones until scaffolding lands.

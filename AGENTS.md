@@ -1,0 +1,175 @@
+# AGENTS.md
+
+Instructions for coding agents and contributors working in this repository. Read this file before changing anything.
+
+## Read first
+
+Use the documentation in this order:
+
+1. [PROJECT.md](PROJECT.md) — product scope, requirements, and acceptance criteria. The v1 scope is frozen.
+2. [docs/UX.md](docs/UX.md) — required screen behavior and interaction details.
+3. [docs/DATA_MODEL.md](docs/DATA_MODEL.md) — entities, validation, deletion, status, and ordering rules.
+4. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — technical design and planned code layout.
+5. [docs/ROADMAP.md](docs/ROADMAP.md) — current milestone and task checklist.
+
+If two documents conflict, stop and surface the conflict instead of choosing silently. Update the affected docs together with any approved behavior change.
+
+## Current state
+
+- Documentation is complete; implementation has not started.
+- The next step is **Milestone 0 — Setup** in [docs/ROADMAP.md](docs/ROADMAP.md).
+- No solution or code exists yet. Commands below are targets that become valid after Milestone 0 scaffolds the solution.
+- .NET SDK 10.0.116 was verified in WSL on 2026-12-29.
+
+## Non-negotiables
+
+- **.NET 10 LTS, C# end to end.** One Blazor web project and one xUnit test project. No separate API project, no JavaScript framework, no npm build.
+- **Blazor Web App with Interactive Server rendering**, Bootstrap styling, and minimal custom CSS.
+- **EF Core + SQLite.** Migrations are committed; the database file is not. Use `IDbContextFactory<AppDbContext>` and short-lived contexts per operation.
+- **Single local user.** No authentication, authorization, telemetry, cloud calls, or external services. Bind to localhost only.
+- **SQLite lives at `App_Data/devtracker.db`** under the web project's content root. Never commit it or anything under `App_Data/`.
+- **Scope is fixed.** Do not add features from the out-of-scope list or new dependencies without explicit user approval. Put new ideas in the post-v1 backlog in `docs/ROADMAP.md`.
+- **No secrets or generated build output in git.** `bin/`, `obj/`, local databases, and IDE state stay ignored.
+
+## Architecture at a glance
+
+```text
+Blazor components/pages  →  services (validation + business rules)  →  EF Core  →  SQLite
+```
+
+- Components never use `AppDbContext` directly. They call services through dependency injection.
+- Business rules live in services and small pure domain helpers, not in `.razor` files.
+- No generic repository layer, CQRS, mediator, AutoMapper, or other extra architecture.
+- **Behind is never stored or accepted as a manual status.** It is derived by the status calculator from the manual status, proposed end date, and today's local date.
+- Use the domain names in [docs/DATA_MODEL.md](docs/DATA_MODEL.md): `Project`, `Phase`, `TaskItem`, `ProjectStatus`, `EffectiveProjectStatus`, `TaskPriority`.
+
+## Planned layout
+
+Names may evolve slightly during implementation, but keep the structure this simple and update this section when files exist.
+
+```text
+DevProjectTracker.sln
+src/DevProjectTracker/
+  Program.cs
+  Components/
+    App.razor, Routes.razor, _Imports.razor
+    Layout/
+    Pages/          # Dashboard, project page
+    Projects/       # Project card, status badge, project form
+    Phases/         # Phase list/section, phase form
+    Tasks/          # Quick-add, independent tasks panel, task list/row/form
+    Shared/         # Small shared UI pieces, confirmation step
+  Domain/           # Entities, enums, status/progress calculators
+  Data/             # AppDbContext, migrations
+  Services/         # ProjectService, PhaseService, TaskService, validation
+tests/DevProjectTracker.Tests/
+  Domain/
+  Services/
+```
+
+## Commands
+
+Available after Milestone 0. If actual project names differ, update this section and the README.
+
+```bash
+# Build everything
+dotnet build DevProjectTracker.sln
+
+# Run all tests
+dotnet test DevProjectTracker.sln
+
+# Run the app from the repository root
+dotnet run --project src/DevProjectTracker
+
+# Restore pinned local tools (dotnet-ef) from .config/dotnet-tools.json
+dotnet tool restore
+
+# Add a migration after changing the model
+dotnet ef migrations add <MigrationName> --project src/DevProjectTracker
+```
+
+- `dotnet-ef` (10.x, matching EF Core) is pinned as a local tool in `.config/dotnet-tools.json` during Milestone 0, so no global tool install is required.
+- Migrations are applied automatically at app startup.
+- To reset local data, stop the app and delete `src/DevProjectTracker/App_Data/devtracker.db*` (never a tracked file).
+- Update README and this section if scaffolding changes these commands.
+
+## Coding conventions
+
+### C# and async
+
+- Nullable reference types and implicit usings enabled. Prefer file-scoped namespaces.
+- Async service/database methods end in `Async`, await I/O, and avoid `.Result` / `.Wait()`.
+- Keep methods small and names explicit. Favor readability for a beginner over cleverness.
+- Use `DateOnly` for business dates and UTC timestamps for audit fields.
+
+### Domain, validation, and data
+
+- Services are authoritative for validation. Blazor form validation is for user feedback only.
+- Trim names and titles; treat blank required values as invalid; normalize empty optional text to `null`.
+- Enforce all rules in [docs/DATA_MODEL.md](docs/DATA_MODEL.md), especially:
+  - proposed end date is never before start date;
+  - a task phase requires a project and the phase must belong to that project;
+  - independent tasks have neither project nor phase.
+- Progress is computed from tasks, never stored.
+- Deletion cascades are explicit: project → phases and project tasks; phase → its tasks. Independent tasks are unaffected.
+- Count confirmation numbers from the database so they match what will actually be deleted.
+- Date logic must accept an explicit `today` value so tests can cover boundaries without depending on the clock. The UI supplies today's local date from one place (for example `TimeProvider`).
+- Enums persist as integers. Do not reorder existing enum values; append new values if that ever becomes necessary.
+- Do not hand-edit generated migrations or edit the local database file directly.
+
+### Blazor UI
+
+- Follow [docs/UX.md](docs/UX.md) exactly for required content, ordering, empty states, and focus behavior.
+- Pages load their own data through services, compose small components, and reload affected data after mutations.
+- Use `EditForm` with data annotations for form UX. Show validation and service errors without discarding user input. Disable duplicate submits while saving.
+- Keep simple inline or dedicated forms; avoid JavaScript-dependent modal libraries. A confirmation step may be an inline panel or a simple dialog.
+- Preserve quick-add behavior: Enter submits, title-only is enough, project is optional, phase is enabled only after a project is chosen, and success clears all fields and returns focus to the title.
+- Status must be readable as text, not only by color. Use labels for inputs and real buttons/links for actions.
+- No search, filters, charts, sorting controls, drag-and-drop, or other unrequested UI.
+
+### Tests
+
+- Use xUnit. Test domain calculators with explicit dates.
+- Use the SQLite provider with a shared open in-memory connection for service/EF tests; do not use the EF Core InMemory provider, because it does not enforce relational behavior or cascades.
+- Required coverage:
+  - effective status truth table and date boundary (end date today vs. tomorrow);
+  - progress including phase and unphased project tasks and excluding independent tasks;
+  - task/project/phase invariants and project-change resets;
+  - project and phase date/name validation;
+  - cascade deletion and confirmation counts.
+- Every bug fix should add a regression test where practical.
+
+## Workflow
+
+1. Read the current milestone checklist in [docs/ROADMAP.md](docs/ROADMAP.md) and the relevant docs above.
+2. Implement the smallest complete slice for the next unchecked task. Do not bundle unrelated improvements.
+3. Add or update tests, then run `dotnet build` and `dotnet test`.
+4. For UI work, run the app and walk through the affected flow in a browser, including empty/error states where relevant.
+5. Update docs and tick roadmap checkboxes in the same change. Keep README status/screenshots current at milestones.
+6. Report what changed, how it was verified, and any remaining risk or follow-up.
+
+### Git
+
+- Make small, focused commits when committing, using conventional prefixes such as `docs:`, `chore:`, `feat:`, `fix:`, `test:`, and `refactor:`.
+- Never commit `bin/`, `obj/`, `App_Data/`, database files, secrets, or IDE state.
+
+## When to stop and ask
+
+Ask the user before:
+
+- adding a feature not covered by [PROJECT.md](PROJECT.md);
+- adding a third-party dependency or JavaScript library;
+- changing the domain model, status rules, deletion behavior, or acceptance criteria;
+- changing the public repo, license, or release commitments;
+- anything involving credentials, external services, hosting, or money.
+
+For minor implementation details not fixed by the docs, choose the simplest option consistent with the docs and record it in the final summary.
+
+## Documentation upkeep
+
+- [README.md](README.md): user-facing overview, status, run commands, screenshots.
+- [PROJECT.md](PROJECT.md): scope and acceptance criteria — changes require explicit user approval.
+- [docs/UX.md](docs/UX.md), [docs/DATA_MODEL.md](docs/DATA_MODEL.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): keep in sync with behavior and design.
+- [docs/ROADMAP.md](docs/ROADMAP.md): check off tasks; update current status, actual completion dates, and post-v1 backlog.
+- [docs/DECISIONS.md](docs/DECISIONS.md): append a new decision when an important choice is made; do not rewrite history. Mark older decisions superseded when applicable.
+- This file: update commands, layout, and current state once code exists.
