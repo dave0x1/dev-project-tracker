@@ -13,7 +13,7 @@
 
     @if (TaskItem.Priority != TaskPriority.None)
     {
-        <span class="badge text-bg-light border text-dark" data-priority="@TaskItem.Priority">@TaskItem.Priority.ToDisplayLabel()</span>
+        <span class="badge bg-body-secondary text-body border" data-priority="@TaskItem.Priority">@TaskItem.Priority.ToDisplayLabel()</span>
     }
 
     @if (TaskItem.DueDate is { } dueDate)
