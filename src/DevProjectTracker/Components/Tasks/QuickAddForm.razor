@@ -1,0 +1,157 @@
+@inject PhaseService PhaseService
+@inject TaskService TaskService
+
+<section class="card mb-4 quick-add" aria-labelledby="quick-add-heading">
+    <div class="card-body">
+        <h2 id="quick-add-heading" class="h5 mb-3">Quick-add task</h2>
+
+        @if (_errorMessages.Count > 0)
+        {
+            <div class="alert alert-danger" role="alert">
+                <ul class="mb-0">
+                    @foreach (var error in _errorMessages)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <form @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-lg-5">
+                    <label class="form-label" for="quick-add-title">Title</label>
+                    <input @ref="_titleInput"
+                           id="quick-add-title"
+                           class="form-control @(_validationMessage is not null ? "is-invalid" : null)"
+                           placeholder="Add a task…"
+                           autocomplete="off"
+                           aria-invalid="@(_validationMessage is not null ? "true" : null)"
+                           aria-describedby="@(_validationMessage is not null ? "quick-add-title-error" : null)"
+                           @bind="_title"
+                           @bind:event="oninput" />
+                    @if (_validationMessage is not null)
+                    {
+                        <div id="quick-add-title-error" class="validation-message">@_validationMessage</div>
+                    }
+                </div>
+                <div class="col-6 col-lg-3">
+                    <label class="form-label" for="quick-add-project">Project</label>
+                    <select id="quick-add-project"
+                            class="form-select"
+                            @bind="_projectId"
+                            @bind:after="HandleProjectChangedAsync">
+                        <option value="">No project</option>
+                        @foreach (var project in Projects)
+                        {
+                            <option value="@project.Id">@project.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="form-label" for="quick-add-phase">Phase</label>
+                    <select id="quick-add-phase"
+                            class="form-select"
+                            @bind="_phaseId"
+                            disabled="@(_projectId is null)">
+                        <option value="">No phase</option>
+                        @foreach (var phase in _phases)
+                        {
+                            <option value="@phase.Id">@phase.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-lg-2 d-grid">
+                    <button type="submit" class="btn btn-primary" disabled="@_saving">
+                        @(_saving ? "Adding..." : "Add")
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<Project> Projects { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<TaskItem> OnCreated { get; set; }
+
+    private ElementReference _titleInput;
+    private string _title = string.Empty;
+    private int? _projectId;
+    private int? _phaseId;
+    private IReadOnlyList<Phase> _phases = [];
+    private readonly List<string> _errorMessages = [];
+    private string? _validationMessage;
+    private bool _saving;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _titleInput.FocusAsync();
+        }
+    }
+
+    private async Task HandleProjectChangedAsync()
+    {
+        _phaseId = null;
+        _phases = [];
+        _validationMessage = null;
+        _errorMessages.Clear();
+
+        if (_projectId is int projectId)
+        {
+            _phases = await PhaseService.ListByProjectAsync(projectId);
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        _validationMessage = null;
+        _errorMessages.Clear();
+
+        if (string.IsNullOrWhiteSpace(_title))
+        {
+            _validationMessage = "Task title is required.";
+            await _titleInput.FocusAsync();
+            return;
+        }
+
+        _saving = true;
+        TaskItem? createdTask = null;
+
+        try
+        {
+            createdTask = await TaskService.CreateAsync(new TaskInput(
+                _title,
+                ProjectId: _projectId,
+                PhaseId: _phaseId));
+        }
+        catch (ServiceValidationException ex)
+        {
+            _errorMessages.AddRange(ex.Errors);
+        }
+        finally
+        {
+            _saving = false;
+        }
+
+        if (createdTask is not null)
+        {
+            _title = string.Empty;
+            _projectId = null;
+            _phaseId = null;
+            _phases = [];
+            await OnCreated.InvokeAsync(createdTask);
+            await _titleInput.FocusAsync();
+        }
+    }
+}

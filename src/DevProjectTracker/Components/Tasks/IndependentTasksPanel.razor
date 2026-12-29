@@ -1,0 +1,212 @@
+@inject TaskService TaskService
+
+<section class="card mb-4" aria-labelledby="independent-tasks-heading">
+    <div class="card-body">
+        <h2 id="independent-tasks-heading" class="h4 mb-3">Independent tasks</h2>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="alert alert-warning" role="alert">@_message</div>
+        }
+
+        @if (_editingTask is not null)
+        {
+            <div class="border rounded p-3 mb-3 bg-light">
+                <TaskForm TaskItem="@_editingTask"
+                          OnSaved="HandleTaskSavedAsync"
+                          OnCancel="CancelEdit"
+                          OnNotFound="HandleTaskNotFoundAsync" />
+            </div>
+        }
+
+        @if (_confirmingDeleteId is not null && _deleteSummary is not null)
+        {
+            <DeleteConfirmation Message="@BuildDeleteMessage(_deleteSummary)"
+                                IsBusy="@_deleting"
+                                OnConfirm="ConfirmDeleteAsync"
+                                OnCancel="CancelDelete" />
+        }
+
+        <div class="form-check mb-2">
+            <input class="form-check-input"
+                   type="checkbox"
+                   id="show-completed-independent"
+                   checked="@_showCompleted"
+                   @onchange="SetShowCompleted" />
+            <label class="form-check-label" for="show-completed-independent">Show completed</label>
+        </div>
+
+        @{
+            var visibleTasks = VisibleTasks();
+        }
+
+        @if (Tasks.Count == 0)
+        {
+            <p class="text-body-secondary mb-0">No independent tasks yet.</p>
+        }
+        else if (visibleTasks.Count == 0)
+        {
+            <p class="text-body-secondary mb-0">
+                No open independent tasks. Turn on Show completed to see completed tasks.
+            </p>
+        }
+        else
+        {
+            <ul class="list-group list-group-flush">
+                @foreach (var task in visibleTasks)
+                {
+                    <TaskRow @key="task.Id"
+                             TaskItem="@task"
+                             IsBusy="@_busyTaskIds.Contains(task.Id)"
+                             OnToggleChanged="@(isDone => ToggleTaskAsync(task.Id, isDone))"
+                             OnEdit="@(() => StartEditTask(task))"
+                             OnDelete="@(() => StartDeleteTaskAsync(task))" />
+                }
+            </ul>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<TaskItem> Tasks { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private bool _showCompleted;
+    private TaskItem? _editingTask;
+    private int? _confirmingDeleteId;
+    private TaskDeleteSummary? _deleteSummary;
+    private bool _deleting;
+    private string? _message;
+    private readonly HashSet<int> _busyTaskIds = [];
+
+    private IReadOnlyList<TaskItem> VisibleTasks()
+    {
+        return _showCompleted
+            ? Tasks
+            : Tasks.Where(task => !task.IsDone).ToList();
+    }
+
+    private void SetShowCompleted(ChangeEventArgs args)
+    {
+        _showCompleted = (bool)(args.Value ?? false);
+    }
+
+    private void StartEditTask(TaskItem task)
+    {
+        _message = null;
+        ClearDelete();
+        _editingTask = task;
+    }
+
+    private void CancelEdit()
+    {
+        _editingTask = null;
+    }
+
+    private async Task HandleTaskSavedAsync(TaskItem savedTask)
+    {
+        _editingTask = null;
+        _message = null;
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task HandleTaskNotFoundAsync(string message)
+    {
+        _editingTask = null;
+        ClearDelete();
+        await OnChanged.InvokeAsync();
+        _message = message;
+    }
+
+    private async Task StartDeleteTaskAsync(TaskItem task)
+    {
+        _message = null;
+        _editingTask = null;
+        ClearDelete();
+
+        var summary = await TaskService.GetDeleteSummaryAsync(task.Id);
+        if (summary is null)
+        {
+            await OnChanged.InvokeAsync();
+            _message = "Task was not found. It may have already been deleted.";
+            return;
+        }
+
+        _confirmingDeleteId = task.Id;
+        _deleteSummary = summary;
+    }
+
+    private void CancelDelete()
+    {
+        ClearDelete();
+    }
+
+    private void ClearDelete()
+    {
+        _confirmingDeleteId = null;
+        _deleteSummary = null;
+        _deleting = false;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_deleting || _confirmingDeleteId is not int taskId)
+        {
+            return;
+        }
+
+        _deleting = true;
+
+        try
+        {
+            await TaskService.DeleteAsync(taskId);
+            ClearDelete();
+            _message = null;
+            await OnChanged.InvokeAsync();
+        }
+        catch (ServiceNotFoundException ex)
+        {
+            ClearDelete();
+            await OnChanged.InvokeAsync();
+            _message = ex.Message;
+        }
+        finally
+        {
+            _deleting = false;
+        }
+    }
+
+    private async Task ToggleTaskAsync(int taskId, bool isDone)
+    {
+        if (!_busyTaskIds.Add(taskId))
+        {
+            return;
+        }
+
+        _message = null;
+        StateHasChanged();
+
+        try
+        {
+            await TaskService.SetDoneAsync(taskId, isDone);
+            await OnChanged.InvokeAsync();
+        }
+        catch (ServiceNotFoundException ex)
+        {
+            await OnChanged.InvokeAsync();
+            _message = ex.Message;
+        }
+        finally
+        {
+            _busyTaskIds.Remove(taskId);
+        }
+    }
+
+    private static string BuildDeleteMessage(TaskDeleteSummary summary)
+    {
+        return $"Delete task \u201c{summary.Title}\u201d?";
+    }
+}

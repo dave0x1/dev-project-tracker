@@ -27,15 +27,24 @@ public sealed class TaskService(
             .Where(task => task.ProjectId == projectId)
             .ToListAsync(cancellationToken);
 
-        // SQLite cannot ORDER BY DateTimeOffset columns, so creation-time tie-breaking and the
-        // rest of the list order are applied in memory.
-        return tasks
-            .OrderBy(task => task.IsDone)
-            .ThenBy(task => task.DueDate.HasValue ? 0 : 1)
-            .ThenBy(task => task.DueDate)
-            .ThenBy(task => task.CreatedAt)
-            .ThenBy(task => task.Id)
-            .ToList();
+        return OrderForList(tasks);
+    }
+
+    /// <summary>
+    /// Returns independent tasks (no project and no phase) in task-list order: open tasks first,
+    /// then due date (no date last), then creation time, then Id.
+    /// </summary>
+    public async Task<IReadOnlyList<TaskItem>> ListIndependentAsync(
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var tasks = await db.Tasks
+            .AsNoTracking()
+            .Where(task => task.ProjectId == null && task.PhaseId == null)
+            .ToListAsync(cancellationToken);
+
+        return OrderForList(tasks);
     }
 
     public async Task<TaskItem?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
@@ -151,6 +160,19 @@ public sealed class TaskService(
 
         db.Tasks.Remove(task);
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    // SQLite cannot ORDER BY DateTimeOffset columns, so creation-time tie-breaking and the rest of
+    // the list order are applied in memory. Every task list uses this same ordering.
+    private static List<TaskItem> OrderForList(IEnumerable<TaskItem> tasks)
+    {
+        return tasks
+            .OrderBy(task => task.IsDone)
+            .ThenBy(task => task.DueDate.HasValue ? 0 : 1)
+            .ThenBy(task => task.DueDate)
+            .ThenBy(task => task.CreatedAt)
+            .ThenBy(task => task.Id)
+            .ToList();
     }
 
     private static async Task<ValidatedTask> ValidateAndNormalizeAsync(

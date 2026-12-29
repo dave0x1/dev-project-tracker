@@ -1,5 +1,6 @@
 @page "/"
 @inject ProjectService ProjectService
+@inject TaskService TaskService
 @inject TimeProvider TimeProvider
 
 <PageTitle>Dev Project Tracker</PageTitle>
@@ -43,6 +44,10 @@ else
         </div>
     </section>
 
+    <QuickAddForm Projects="@_quickAddProjects" OnCreated="HandleTaskCreatedAsync" />
+
+    <IndependentTasksPanel Tasks="@_independentTasks" OnChanged="HandleIndependentTasksChangedAsync" />
+
     @if (_projects.Count == 0)
     {
         <div class="card">
@@ -70,6 +75,8 @@ else
 
 @code {
     private IReadOnlyList<Project> _projects = [];
+    private IReadOnlyList<Project> _quickAddProjects = [];
+    private IReadOnlyList<TaskItem> _independentTasks = [];
     private IReadOnlyDictionary<int, ProjectProgress> _progressByProjectId = new Dictionary<int, ProjectProgress>();
     private IReadOnlyDictionary<EffectiveProjectStatus, int> _statusCounts =
         Enum.GetValues<EffectiveProjectStatus>().ToDictionary(status => status, _ => 0);
@@ -95,6 +102,21 @@ else
         var projects = summaries.Select(summary => summary.Project).ToList();
         _projects = ProjectDashboard.OrderCards(projects, _today);
         _statusCounts = ProjectDashboard.CountByEffectiveStatus(projects, _today);
+        _quickAddProjects = projects
+            .OrderBy(project => project.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(project => project.Id)
+            .ToList();
+        _independentTasks = await TaskService.ListIndependentAsync();
+    }
+
+    private async Task HandleTaskCreatedAsync(TaskItem createdTask)
+    {
+        await LoadDashboardAsync();
+    }
+
+    private async Task HandleIndependentTasksChangedAsync()
+    {
+        await LoadDashboardAsync();
     }
 
     private void OpenCreateForm()
