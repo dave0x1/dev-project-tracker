@@ -26,10 +26,10 @@ public sealed class ProjectServiceTests : IDisposable
     [Fact]
     public async Task CreateAsync_WithMinimalInput_AppliesDefaultsAndTrims()
     {
-        var created = await _service.CreateAsync(new ProjectInput("  Dev Project Tracker  ", "   "));
+        var created = await _service.CreateAsync(new ProjectInput("  Hub  ", "   "));
 
         Assert.True(created.Id > 0);
-        Assert.Equal("Dev Project Tracker", created.Name);
+        Assert.Equal("Hub", created.Name);
         Assert.Null(created.Description);
         Assert.Equal(ProjectStatus.NotStarted, created.Status);
         Assert.Null(created.StartDate);
@@ -39,7 +39,7 @@ public sealed class ProjectServiceTests : IDisposable
 
         var loaded = await _service.GetByIdAsync(created.Id);
         Assert.NotNull(loaded);
-        Assert.Equal("Dev Project Tracker", loaded.Name);
+        Assert.Equal("Hub", loaded.Name);
         Assert.Null(loaded.Description);
         Assert.Equal(ProjectStatus.NotStarted, loaded.Status);
         Assert.Null(loaded.StartDate);
