@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the technical design of Dev Project Tracker v1 and the approved post-v1 dark mode update. It favors the simplest structure that keeps business rules testable and is approachable for a developer learning Blazor and EF Core.
+This document describes the technical design of Hub v1 and the approved post-v1 dark mode update. It favors the simplest structure that keeps business rules testable and is approachable for a developer learning Blazor and EF Core.
 
 Related docs: [PROJECT.md](../PROJECT.md), [DATA_MODEL.md](DATA_MODEL.md), [UX.md](UX.md), [DECISIONS.md](DECISIONS.md).
 
@@ -17,7 +17,7 @@ Related docs: [PROJECT.md](../PROJECT.md), [DATA_MODEL.md](DATA_MODEL.md), [UX.m
 
 ```mermaid
 flowchart LR
-    B["Browser on Windows"] -->|"http://localhost"| A["DevProjectTracker<br/>Blazor Web App (Interactive Server)"]
+    B["Browser on Windows"] -->|"http://localhost"| A["Hub<br/>Blazor Web App (Interactive Server)"]
     A --> S["Services + domain rules"]
     S --> E["EF Core"]
     E --> D[("SQLite<br/>App_Data/devtracker.db")]
@@ -57,7 +57,7 @@ Dependency direction is always inward: components depend on services; services d
 
 ## 5. Solution layout
 
-Milestones 0–6 delivered the solution, data layer, project/phase/task services, pure status/progress/dashboard helpers, project CRUD UI, the dashboard with quick-add, the Independent tasks panel and project cards, the project page's phase and task sections, hardened validation/stale-record behavior with form-model and service tests, final README/screenshots, and the `v1.0.0` release. The current post-v1 layout adds the light/dark theme toggle and script:
+Milestones 0–6 delivered the solution, data layer, project/phase/task services, pure status/progress/dashboard helpers, project CRUD UI, the dashboard with quick-add, the Independent tasks panel and project cards, the project page's phase and task sections, hardened validation/stale-record behavior with form-model and service tests, final README/screenshots, and the `v1.0.0` release. Post-v1 changes on `main` add the light/dark theme toggle and script, and rename the visible product to Hub. Solution, project, folder, and namespace identifiers keep the legacy `DevProjectTracker` names, and storage keys/paths keep their `dev-project-tracker` / `devtracker` names for compatibility (D-010). The current layout is:
 
 ```text
 .config/

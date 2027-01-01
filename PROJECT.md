@@ -1,12 +1,12 @@
-# PROJECT.md — Dev Project Tracker
+# PROJECT.md — Hub
 
-> **Status:** v1 scope frozen and released. Documentation and Milestones 0–6 are complete; **v1.0.0 was released on 29 December 2026** (tag `v1.0.0`, public repository, MIT license). All v1 acceptance criteria and release checklist items are satisfied. One approved post-v1 feature, **dark mode**, is implemented on `main` (untagged) and is not part of the tagged `v1.0.0`; see Section 11 and [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** v1 scope frozen and released. Documentation and Milestones 0–6 are complete; **v1.0.0 was released on 29 December 2026** (tag `v1.0.0`, public repository, MIT license). All v1 acceptance criteria and release checklist items are satisfied. Post-v1 updates on `main` (untagged, not part of `v1.0.0`) are **dark mode** (Section 11.1), implemented 29 December 2026, and the visible **Hub** branding (Section 11.2), implemented 2 January 2027; see [docs/ROADMAP.md](docs/ROADMAP.md).
 >
 > This document is the source of truth for **what** v1 includes and records approved post-v1 features separately. Detailed behavior lives in [docs/UX.md](docs/UX.md) and [docs/DATA_MODEL.md](docs/DATA_MODEL.md). Technical design lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## 1. Product overview
 
-Dev Project Tracker is a local, single-user web app for organizing development projects and the small tasks around them. It is built and used by one person, runs locally in WSL, and stores everything in SQLite.
+Hub is a local, single-user web app for organizing development projects and the small tasks around them. It is built and used by one person, runs locally in WSL, and stores everything in SQLite.
 
 **Product statement:** A dashboard-first project tracker where projects contain non-sequential phases and tasks, ad-hoc tasks can stand alone, and project status is always visible — including when a proposed end date has passed.
 
@@ -173,3 +173,15 @@ Post-v1 work is outside the frozen `v1.0.0` release and requires explicit user a
 - Do not add extra themes, a settings page, a server-side preference, or cross-browser sync. Theme preference is browser-local UI state only.
 
 **Acceptance:** Build and all existing tests pass. A fresh-database browser walkthrough verifies the OS default and live OS changes, keyboard and click toggling, visible focus and accessible name, persistence across reload and app restart, no light-only surfaces in dark mode, readable validation/badges/forms, no horizontal overflow, and no browser console/page errors. Theme behavior is client-side and verified by browser walkthrough rather than xUnit.
+
+### 11.2 Hub branding (approved and implemented 2 January 2027)
+
+**Goal:** Rename the visible product from Dev Project Tracker to Hub without changing v1 behavior, data, or compatibility identifiers.
+
+**Scope:**
+
+- Update the visible product name to **Hub** in the navbar brand, dashboard heading, page titles, README, project documentation, and screenshots.
+- Keep the legacy GitHub repository name/URL, solution and project names (`DevProjectTracker`), namespaces, SQLite database path (`App_Data/devtracker.db`), `localStorage` key (`dev-project-tracker-theme`), and `--tracker-*` CSS variables unchanged for compatibility.
+- Do not change schema, services, data rules, dependencies, or the tagged `v1.0.0` release.
+
+**Acceptance:** Build succeeds and all 144 existing tests pass. A browser smoke check verifies the Hub navbar brand, dashboard heading and page titles, and both themes without errors. README screenshots are refreshed to show the Hub branding. Decision: [docs/DECISIONS.md](docs/DECISIONS.md) D-010.

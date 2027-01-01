@@ -1,8 +1,8 @@
-# Dev Project Tracker
+# Hub
 
 **A local, single-user dashboard for organizing development projects and the ad-hoc tasks around them — built end to end in C#.**
 
-> **Project status:** **v1.0.0 — released 29 December 2026.** All v1 milestones are complete. The app covers project, phase, and task management, effective-status counts and ordered project cards on the dashboard, quick-add task capture, the Independent tasks panel, and accurate delete confirmations and cascades. A post-v1 update on `main` adds **light/dark mode** (not part of the tagged `v1.0.0` release). See the [Roadmap](docs/ROADMAP.md) for release history and the post-v1 backlog.
+> **Project status:** **v1.0.0 — released 29 December 2026.** All v1 milestones are complete. The app covers project, phase, and task management, effective-status counts and ordered project cards on the dashboard, quick-add task capture, the Independent tasks panel, and accurate delete confirmations and cascades. Post-v1 updates on `main` add **light/dark mode** and rename the visible product to **Hub** (internal identifiers unchanged); neither is part of the tagged `v1.0.0` release. See the [Roadmap](docs/ROADMAP.md) for release history and the post-v1 backlog.
 
 **Repository:** <https://github.com/dave0x1/dev-project-tracker>  
 **Release:** [v1.0.0](https://github.com/dave0x1/dev-project-tracker/releases/tag/v1.0.0)
@@ -29,7 +29,7 @@ It is also a learning project: a hands-on way to learn C#/.NET and Blazor, and t
 - **Progress** — every project shows completed ÷ all project-owned tasks (phased and unphased); independent tasks are excluded. Zero tasks shows “No tasks yet.”
 - **Safe deletes** — task, phase, and project deletes require confirmation and show the affected task/phase counts. Deleting a phase removes its tasks only; deleting a project removes its phases and owned tasks while independent tasks and other projects remain untouched.
 - **Local persistence** — everything is saved in a SQLite database on your machine; no accounts, telemetry, or external services.
-- **Light and dark mode (post-v1)** — switch themes from the navbar toggle. First use follows your system/browser preference; an explicit choice is saved in `localStorage` and restored without a light flash on load. The theme applies across both pages, forms, cards, badges, validation, and error/reconnect UI without changing tracker data.
+- **Light and dark mode (post-v1)** — switch themes from the navbar toggle. First use follows your system/browser preference; an explicit choice is saved in `localStorage` and restored without a light flash on load. The theme applies across both pages, forms, cards, badges, validation, and error/reconnect UI without changing project, phase, or task data.
 
 The frozen v1 scope and acceptance criteria are in [PROJECT.md](PROJECT.md), with screen behavior (including dark mode) in [docs/UX.md](docs/UX.md) and rules in [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
 
@@ -39,19 +39,19 @@ The frozen v1 scope and acceptance criteria are in [PROJECT.md](PROJECT.md), wit
 
 Status counts, quick-add, independent tasks, and ordered project cards with progress:
 
-![Dev Project Tracker light-mode dashboard with status tiles, quick-add form, independent tasks, and project cards](docs/screenshots/dashboard.png)
+![Hub light-mode dashboard with status tiles, quick-add form, independent tasks, and project cards](docs/screenshots/dashboard.png)
 
 ### Dashboard — dark mode
 
 The same dashboard with the navbar theme toggle set to dark mode:
 
-![Dev Project Tracker dark-mode dashboard with dark cards, forms, badges, and progress bars](docs/screenshots/dashboard-dark.png)
+![Hub dark-mode dashboard with dark cards, forms, badges, and progress bars](docs/screenshots/dashboard-dark.png)
 
 ### Project page — light mode
 
 Project header with dates and progress, followed by phases and unphased tasks:
 
-![Dev Project Tracker project page showing an Ongoing project with phases, unphased tasks, and the theme toggle in the navbar](docs/screenshots/project-page.png)
+![Hub project page showing an Ongoing project with phases, unphased tasks, and the theme toggle in the navbar](docs/screenshots/project-page.png)
 
 ## Tech stack
 
@@ -121,6 +121,8 @@ dotnet ef migrations add <MigrationName> --project src/DevProjectTracker --outpu
 
 ## Project structure
 
+The visible product name is **Hub**. The repository, solution, project, folder, and namespace identifiers keep their legacy `DevProjectTracker` / `dev-project-tracker` names for compatibility (see [D-010](docs/DECISIONS.md#d-010--rebrand-visible-product-to-hub-branding-and-docs-only)).
+
 ```text
 .
 ├── .config/
@@ -179,7 +181,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full layout and layer r
 
 **In v1:** projects, phases, and tasks; dashboard with status counts and project cards; automatic Behind status; quick-add; independent tasks; SQLite persistence; automated tests; public repository with README and screenshots.
 
-**Post-v1 on `main`:** light/dark mode with a navbar toggle, OS-preference default, local persistence, and no flash on load (not yet in a tagged release).
+**Post-v1 on `main`:** light/dark mode with a navbar toggle, OS-preference default, local persistence, and no flash on load; and the visible **Hub** product branding (internal identifiers and storage paths unchanged). Neither is in the tagged `v1.0.0` release yet.
 
 **Not in v1:** accounts or multi-user support, cloud sync or hosting, Git integration, search/filtering, sort controls, drag-and-drop reordering, charts, reminders, task-overdue highlighting, import/export, mobile support, and themes beyond light/dark. See [PROJECT.md](PROJECT.md#out-of-scope-for-v1) and the post-v1 backlog in [docs/ROADMAP.md](docs/ROADMAP.md#post-v1-backlog).
 

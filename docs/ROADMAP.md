@@ -16,7 +16,8 @@ This is the working checklist for v1 and approved post-v1 work. Update checkboxe
 | M6 Documentation and release | **Complete** — 29 Dec 2026 (planned 14–15 Jan 2027) |
 | v1 release | Released **29 Dec 2026** as `v1.0.0` (target Friday 15 Jan 2027) |
 | Post-v1 dark mode | **Complete** — 29 Dec 2026 on `main`; no new tag/release |
-| Current milestone | **v1.0.0 released; post-v1 dark mode complete** — 29 Dec 2026 |
+| Post-v1 Hub branding | **Complete** — 2 Jan 2027 on `main`; no new tag/release |
+| Current milestone | **v1.0.0 released; post-v1 dark mode and Hub branding complete** — 2 Jan 2027 |
 | Working end-to-end slice | Reached **29 Dec 2026** (due Sunday 10 Jan 2027) |
 | Contingency | Weekend 16–17 Jan 2027 |
 | Effort budget | 2–3 h/day; ~34–51 h available; ~33–49 h estimated |
@@ -151,6 +152,14 @@ Approved post-v1 work lands on `main` after the frozen `v1.0.0` tag unless a new
 - [x] Update README (feature, dark-mode screenshot, structure), PROJECT, UX, ARCHITECTURE, AGENTS, this roadmap, and decision D-009
 
 **Result:** Light/dark mode is implemented across the dashboard and project pages with no schema, service, or v1 behavior changes and no new dependencies. The theme toggle lives in the navbar; first use follows the OS preference, and explicit choices persist in browser `localStorage` across reloads and app restarts. Bootstrap color modes plus theme-aware custom CSS and component classes cover forms, cards, badges, validation, focus, reconnect, and error UI. `dotnet build` succeeded with 0 warnings, all 144 existing tests passed, and the two-phase fresh-database Playwright theme walkthrough passed with no browser errors, including the Blazor error UI, reconnect modal, blocked-storage fallback, no overflow, and persistence across an app restart. The M4 and M5 regression walkthroughs also passed against the updated UI with no browser errors. README and docs/screenshots were refreshed for the new toggle and dark-mode dashboard. No new tag or GitHub release was created; `v1.0.0` remains the released baseline.
+
+### Hub branding (approved and completed 2 Jan 2027)
+
+- [x] Rename visible product branding from Dev Project Tracker to Hub in the navbar, dashboard heading, page titles, README, project documentation, and screenshots
+- [x] Keep the repository name/URL, solution/project/namespace identifiers, SQLite path, theme `localStorage` key, and `--tracker-*` CSS variables unchanged for compatibility; record the scope in decision D-010
+- [x] Verify build, all 144 tests, and a browser smoke check for the Hub brand, page titles, both themes, and no browser errors; refresh all README screenshots
+
+**Result:** The visible product is now **Hub** across the navbar brand, dashboard heading, page titles, README, and docs. Internal compatibility names (`DevProjectTracker` solution/projects/namespaces, `dev-project-tracker` repository/theme key, `devtracker.db`, `--tracker-*` CSS variables) are unchanged, and no behavior, schema, dependencies, or release artifacts changed. `dotnet build` succeeded with 0 warnings, all 144 tests passed, and the fresh-database browser smoke check passed with no browser errors. README light/dark dashboard and project-page screenshots were regenerated with the Hub branding. No new tag or GitHub release was created; `v1.0.0` remains the released baseline.
 
 ## Schedule notes and contingency
 

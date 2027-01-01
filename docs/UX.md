@@ -1,6 +1,6 @@
 # UX Specification
 
-This document defines the required screens, content, ordering, and interactions for Dev Project Tracker v1, plus the approved post-v1 light/dark theme behavior in [Section 9](#9-theme-and-appearance-post-v1). Rules about status, progress, validation, and deletion are defined in [DATA_MODEL.md](DATA_MODEL.md) and are not repeated here except where they affect the UI.
+This document defines the required screens, content, ordering, and interactions for Hub v1, plus the approved post-v1 light/dark theme behavior in [Section 9](#9-theme-and-appearance-post-v1) and the Hub branding in [PROJECT.md Section 11.2](../PROJECT.md#112-hub-branding-approved-and-implemented-2-january-2027). Rules about status, progress, validation, and deletion are defined in [DATA_MODEL.md](DATA_MODEL.md) and are not repeated here except where they affect the UI.
 
 ## 1. Principles
 
@@ -300,7 +300,7 @@ If the delete fails, show an error and keep the current data visible.
 
 ## 9. Theme and appearance (post-v1)
 
-Light and dark mode apply across both the dashboard and project pages, including navigation, forms, cards, badges, alerts, dialogs, and error states. This is browser-local appearance state; it does not change tracker data, rules, or stored records.
+Light and dark mode apply across both the dashboard and project pages, including navigation, forms, cards, badges, alerts, dialogs, and error states. This is browser-local appearance state; it does not change Hub data, rules, or stored records.
 
 **Theme toggle**
 
