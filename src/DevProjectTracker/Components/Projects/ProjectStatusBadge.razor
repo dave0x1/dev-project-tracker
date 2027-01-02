@@ -1,4 +1,6 @@
-<span class="badge rounded-pill @GetCssClass(Status)">@Status.ToDisplayLabel()</span>
+<span class="badge rounded-pill tracker-badge @GetCssClass(Status)">
+    <span class="tracker-badge-dot" aria-hidden="true"></span>@Status.ToDisplayLabel()
+</span>
 
 @code {
     [Parameter, EditorRequired]
@@ -8,12 +10,12 @@
     {
         return status switch
         {
-            EffectiveProjectStatus.Behind => "text-bg-danger",
-            EffectiveProjectStatus.Ongoing => "text-bg-primary",
-            EffectiveProjectStatus.NotStarted => "text-bg-secondary",
-            EffectiveProjectStatus.Paused => "text-bg-warning",
-            EffectiveProjectStatus.Done => "text-bg-success",
-            _ => "bg-body-secondary text-body border"
+            EffectiveProjectStatus.Behind => "tracker-badge-behind",
+            EffectiveProjectStatus.Ongoing => "tracker-badge-ongoing",
+            EffectiveProjectStatus.NotStarted => "tracker-badge-notstarted",
+            EffectiveProjectStatus.Paused => "tracker-badge-paused",
+            EffectiveProjectStatus.Done => "tracker-badge-done",
+            _ => "tracker-badge-notstarted"
         };
     }
 }

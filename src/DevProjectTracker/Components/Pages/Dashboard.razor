@@ -5,12 +5,17 @@
 
 <PageTitle>Hub</PageTitle>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h1 class="mb-1">Hub</h1>
+        <h1 class="page-title mb-1">Hub</h1>
         <p class="text-body-secondary mb-0">Projects and the tasks around them.</p>
     </div>
-    <button type="button" class="btn btn-primary" @onclick="OpenCreateForm">New project</button>
+    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" @onclick="OpenCreateForm">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M8 2.5v11M2.5 8h11" />
+        </svg>
+        New project
+    </button>
 </div>
 
 @if (_showCreateForm)
@@ -24,7 +29,7 @@
 
 @if (_loading)
 {
-    <p role="status">Loading projects...</p>
+    <p class="empty-state" role="status">Loading projects...</p>
 }
 else
 {
@@ -33,10 +38,10 @@ else
             @foreach (var status in Enum.GetValues<EffectiveProjectStatus>())
             {
                 <div class="col">
-                    <div class="card h-100 text-center status-summary-tile" data-status="@status">
-                        <div class="card-body py-3">
+                    <div class="card h-100 status-summary-tile" data-status="@status">
+                        <div class="card-body py-3 d-flex flex-column gap-1">
                             <div class="small text-body-secondary">@status.ToDisplayLabel()</div>
-                            <div class="fs-3 fw-semibold">@_statusCounts[status]</div>
+                            <div class="fs-3 status-summary-count">@_statusCounts[status]</div>
                         </div>
                     </div>
                 </div>
@@ -50,7 +55,7 @@ else
 
     @if (_projects.Count == 0)
     {
-        <div class="card">
+        <div class="card empty-card">
             <div class="card-body text-body-secondary">
                 No projects yet. Create your first project to get started.
             </div>

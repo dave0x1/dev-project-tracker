@@ -1,6 +1,5 @@
 <div class="d-flex align-items-center gap-2">
-    <div class="progress flex-grow-1"
-         style="height: 0.5rem;"
+    <div class="progress tracker-progress flex-grow-1"
          role="progressbar"
          aria-label="@Label"
          aria-valuemin="0"
@@ -9,7 +8,7 @@
          aria-valuetext="@StatusText">
         <div class="progress-bar" style="@($"width: {Progress.Percent}%")"></div>
     </div>
-    <span class="small text-body-secondary text-nowrap">@StatusText</span>
+    <span class="small text-body-secondary text-nowrap tracker-progress-label">@StatusText</span>
 </div>
 
 @code {

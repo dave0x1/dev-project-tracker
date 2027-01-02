@@ -2,7 +2,7 @@
 
 <section class="card mb-4" aria-labelledby="independent-tasks-heading">
     <div class="card-body">
-        <h2 id="independent-tasks-heading" class="h4 mb-3">Independent tasks</h2>
+        <h2 id="independent-tasks-heading" class="section-title mb-3">Independent tasks</h2>
 
         @if (!string.IsNullOrWhiteSpace(_message))
         {
@@ -11,7 +11,7 @@
 
         @if (_editingTask is not null)
         {
-            <div class="border rounded p-3 mb-3 bg-body-secondary">
+            <div class="inline-form-panel mb-3">
                 <TaskForm TaskItem="@_editingTask"
                           OnSaved="HandleTaskSavedAsync"
                           OnCancel="CancelEdit"
@@ -42,11 +42,11 @@
 
         @if (Tasks.Count == 0)
         {
-            <p class="text-body-secondary mb-0">No independent tasks yet.</p>
+            <p class="empty-state">No independent tasks yet.</p>
         }
         else if (visibleTasks.Count == 0)
         {
-            <p class="text-body-secondary mb-0">
+            <p class="empty-state">
                 No open independent tasks. Turn on Show completed to see completed tasks.
             </p>
         }

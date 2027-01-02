@@ -9,26 +9,26 @@
 
 @if (_loading)
 {
-    <p role="status">Loading project...</p>
+    <p class="empty-state" role="status">Loading project...</p>
 }
 else if (_project is null)
 {
-    <div class="card">
+    <div class="card empty-card">
         <div class="card-body">
-            <h1 class="h3 mb-2">Project not found</h1>
+            <h1 class="page-title mb-2">Project not found</h1>
             @if (!string.IsNullOrWhiteSpace(_pageMessage))
             {
                 <div class="alert alert-warning" role="alert">@_pageMessage</div>
             }
             <p class="text-body-secondary">The project you are looking for does not exist or may have been deleted.</p>
-            <a href="/">Back to dashboard</a>
+            <a class="back-link" href="/">Back to dashboard</a>
         </div>
     </div>
 }
 else
 {
     <div class="mb-3">
-        <a href="/">&larr; Back to dashboard</a>
+        <a class="back-link" href="/">&larr; Back to dashboard</a>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(_pageMessage))
@@ -36,15 +36,15 @@ else
         <div class="alert alert-warning" role="alert">@_pageMessage</div>
     }
 
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-2">
+    <div class="project-header d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
         <div>
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <h1 class="mb-0">@_project.Name</h1>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h1 class="page-title mb-0">@_project.Name</h1>
                 <ProjectStatusBadge Status="@EffectiveStatus" />
             </div>
             @if (!string.IsNullOrWhiteSpace(_project.Description))
             {
-                <p class="text-body-secondary mb-0 project-description">@_project.Description</p>
+                <p class="text-body-secondary mb-0 mt-2 project-description">@_project.Description</p>
             }
         </div>
 
@@ -85,23 +85,23 @@ else
                                 OnCancel="CancelDelete" />
         }
 
-        <div class="card">
+        <div class="card project-summary-card">
             <div class="card-body">
-                <dl class="row mb-0 gy-3">
-                    <dt class="col-sm-3">Start date</dt>
-                    <dd class="col-sm-9">
-                        @(_project.StartDate is { } startDate ? DateDisplay.Format(startDate) : "No start date")
-                    </dd>
-
-                    <dt class="col-sm-3">Proposed end date</dt>
-                    <dd class="col-sm-9">
-                        @(_project.ProposedEndDate is { } endDate ? DateDisplay.Format(endDate) : "No end date")
-                    </dd>
-
-                    <dt class="col-sm-3">Progress</dt>
-                    <dd class="col-sm-9">
-                        <ProjectProgressDisplay Progress="@_progress" Label="@($"{_project.Name} progress")" />
-                    </dd>
+                <dl class="row row-cols-1 row-cols-md-3 g-3 g-md-4 mb-0 project-facts">
+                    <div class="col">
+                        <dt class="project-fact-label">Start date</dt>
+                        <dd>@(_project.StartDate is { } startDate ? DateDisplay.Format(startDate) : "No start date")</dd>
+                    </div>
+                    <div class="col">
+                        <dt class="project-fact-label">Proposed end date</dt>
+                        <dd>@(_project.ProposedEndDate is { } endDate ? DateDisplay.Format(endDate) : "No end date")</dd>
+                    </div>
+                    <div class="col">
+                        <dt class="project-fact-label">Progress</dt>
+                        <dd>
+                            <ProjectProgressDisplay Progress="@_progress" Label="@($"{_project.Name} progress")" />
+                        </dd>
+                    </div>
                 </dl>
             </div>
         </div>
@@ -113,19 +113,17 @@ else
 
         <section class="mt-4" aria-labelledby="phases-heading">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <h2 id="phases-heading" class="h4 mb-0">Phases</h2>
+                <h2 id="phases-heading" class="section-title mb-0">Phases</h2>
                 <button type="button" class="btn btn-outline-primary" @onclick="StartAddPhase">Add phase</button>
             </div>
 
             @if (_addingPhase)
             {
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <PhaseForm ProjectId="@ProjectId"
-                                   OnSaved="HandlePhaseSavedAsync"
-                                   OnCancel="CancelPhaseForm"
-                                   OnNotFound="HandlePhaseFormMissingAsync" />
-                    </div>
+                <div class="inline-form-panel mb-3">
+                    <PhaseForm ProjectId="@ProjectId"
+                               OnSaved="HandlePhaseSavedAsync"
+                               OnCancel="CancelPhaseForm"
+                               OnNotFound="HandlePhaseFormMissingAsync" />
                 </div>
             }
 
@@ -133,7 +131,7 @@ else
             {
                 @if (!_addingPhase)
                 {
-                    <p class="text-body-secondary">No phases yet.</p>
+                    <p class="empty-state">No phases yet.</p>
                 }
             }
             else
@@ -149,7 +147,7 @@ else
                              aria-labelledby="@($"phase-{phase.Id}-heading")">
                         <div class="card-body">
                             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                                <h3 id="@($"phase-{phase.Id}-heading")" class="h5 mb-0">@phase.Name</h3>
+                                <h3 id="@($"phase-{phase.Id}-heading")" class="phase-title mb-0">@phase.Name</h3>
                                 <div class="d-flex flex-wrap gap-2 phase-actions">
                                     <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => StartAddTask(phase.Id)">
                                         Add task
@@ -165,7 +163,7 @@ else
 
                             @if (_editingPhaseId == phase.Id)
                             {
-                                <div class="border rounded p-3 mb-3 bg-body-secondary">
+                                <div class="inline-form-panel mb-3">
                                     <PhaseForm ProjectId="@ProjectId"
                                                Phase="@phase"
                                                OnSaved="HandlePhaseSavedAsync"
@@ -194,7 +192,7 @@ else
 
                             @if (_taskForm is not null && _taskForm.PhaseId == phase.Id)
                             {
-                                <div class="border rounded p-3 mb-3 bg-body-secondary">
+                                <div class="inline-form-panel mb-3">
                                     <TaskForm TaskItem="@_taskForm.Item"
                                               InitialProjectId="@ProjectId"
                                               InitialPhaseId="@phase.Id"
@@ -215,11 +213,11 @@ else
 
                             @if (phaseTasks.Count == 0)
                             {
-                                <p class="text-body-secondary mb-0">No tasks in this phase.</p>
+                                <p class="empty-state">No tasks in this phase.</p>
                             }
                             else if (visiblePhaseTasks.Count == 0)
                             {
-                                <p class="text-body-secondary mb-0">
+                                <p class="empty-state">
                                     No open tasks in this phase. Turn on Show completed to see completed tasks.
                                 </p>
                             }
@@ -245,69 +243,73 @@ else
 
         <section class="mt-4" aria-labelledby="unphased-heading">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <h2 id="unphased-heading" class="h4 mb-0">Unphased tasks</h2>
+                <h2 id="unphased-heading" class="section-title mb-0">Unphased tasks</h2>
                 <button type="button" class="btn btn-outline-primary" @onclick="() => StartAddTask(null)">Add task</button>
             </div>
 
-            @if (_taskForm is not null && _taskForm.PhaseId is null)
-            {
-                <div class="border rounded p-3 mb-3 bg-body-secondary">
-                    <TaskForm TaskItem="@_taskForm.Item"
-                              InitialProjectId="@ProjectId"
-                              OnSaved="HandleTaskSavedAsync"
-                              OnCancel="CancelTaskForm"
-                              OnNotFound="HandleTaskFormMissingAsync" />
-                </div>
-            }
-
-            @if (_confirmingTaskDeleteId is not null
-                 && _confirmingTaskDeletePhaseId is null
-                 && _taskDeleteSummary is not null)
-            {
-                <DeleteConfirmation Message="@BuildTaskDeleteMessage(_taskDeleteSummary)"
-                                    IsBusy="@_deletingTask"
-                                    OnConfirm="ConfirmTaskDeleteAsync"
-                                    OnCancel="CancelTaskDelete" />
-            }
-
-            <div class="form-check mb-2">
-                <input class="form-check-input"
-                       type="checkbox"
-                       id="show-completed-unphased"
-                       checked="@_showCompletedUnphased"
-                       @onchange="SetUnphasedShowCompleted" />
-                <label class="form-check-label" for="show-completed-unphased">Show completed</label>
-            </div>
-
-            @{
-                var unphasedTasks = UnphasedTasks();
-                var visibleUnphasedTasks = VisibleTasks(unphasedTasks, _showCompletedUnphased);
-            }
-
-            @if (unphasedTasks.Count == 0)
-            {
-                <p class="text-body-secondary mb-0">No unphased tasks.</p>
-            }
-            else if (visibleUnphasedTasks.Count == 0)
-            {
-                <p class="text-body-secondary mb-0">
-                    No open unphased tasks. Turn on Show completed to see completed tasks.
-                </p>
-            }
-            else
-            {
-                <ul class="list-group list-group-flush">
-                    @foreach (var task in visibleUnphasedTasks)
+            <div class="card">
+                <div class="card-body">
+                    @if (_taskForm is not null && _taskForm.PhaseId is null)
                     {
-                        <TaskRow @key="task.Id"
-                                 TaskItem="@task"
-                                 IsBusy="@_busyTaskIds.Contains(task.Id)"
-                                 OnToggleChanged="@(isDone => ToggleTaskAsync(task.Id, isDone))"
-                                 OnEdit="@(() => StartEditTask(task))"
-                                 OnDelete="@(() => StartDeleteTaskAsync(task))" />
+                        <div class="inline-form-panel mb-3">
+                            <TaskForm TaskItem="@_taskForm.Item"
+                                      InitialProjectId="@ProjectId"
+                                      OnSaved="HandleTaskSavedAsync"
+                                      OnCancel="CancelTaskForm"
+                                      OnNotFound="HandleTaskFormMissingAsync" />
+                        </div>
                     }
-                </ul>
-            }
+
+                    @if (_confirmingTaskDeleteId is not null
+                         && _confirmingTaskDeletePhaseId is null
+                         && _taskDeleteSummary is not null)
+                    {
+                        <DeleteConfirmation Message="@BuildTaskDeleteMessage(_taskDeleteSummary)"
+                                            IsBusy="@_deletingTask"
+                                            OnConfirm="ConfirmTaskDeleteAsync"
+                                            OnCancel="CancelTaskDelete" />
+                    }
+
+                    <div class="form-check mb-2">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               id="show-completed-unphased"
+                               checked="@_showCompletedUnphased"
+                               @onchange="SetUnphasedShowCompleted" />
+                        <label class="form-check-label" for="show-completed-unphased">Show completed</label>
+                    </div>
+
+                    @{
+                        var unphasedTasks = UnphasedTasks();
+                        var visibleUnphasedTasks = VisibleTasks(unphasedTasks, _showCompletedUnphased);
+                    }
+
+                    @if (unphasedTasks.Count == 0)
+                    {
+                        <p class="empty-state">No unphased tasks.</p>
+                    }
+                    else if (visibleUnphasedTasks.Count == 0)
+                    {
+                        <p class="empty-state">
+                            No open unphased tasks. Turn on Show completed to see completed tasks.
+                        </p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var task in visibleUnphasedTasks)
+                            {
+                                <TaskRow @key="task.Id"
+                                         TaskItem="@task"
+                                         IsBusy="@_busyTaskIds.Contains(task.Id)"
+                                         OnToggleChanged="@(isDone => ToggleTaskAsync(task.Id, isDone))"
+                                         OnEdit="@(() => StartEditTask(task))"
+                                         OnDelete="@(() => StartDeleteTaskAsync(task))" />
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
         </section>
     }
 }

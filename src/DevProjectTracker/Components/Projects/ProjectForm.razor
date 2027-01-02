@@ -1,7 +1,7 @@
 @inject ProjectService ProjectService
 @inject TimeProvider TimeProvider
 
-<h2 class="h5 mb-3">@(IsEdit ? "Edit project" : "New project")</h2>
+<h2 class="form-title mb-3">@(IsEdit ? "Edit project" : "New project")</h2>
 
 <EditForm Model="Model" FormName="project-form" OnValidSubmit="SaveAsync">
     <DataAnnotationsValidator />
