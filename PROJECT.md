@@ -1,6 +1,6 @@
 # PROJECT.md — Hub
 
-> **Status:** v1 scope frozen and released. Documentation and Milestones 0–6 are complete; **v1.0.0 was released on 29 December 2026** (tag `v1.0.0`, public repository, MIT license). All v1 acceptance criteria and release checklist items are satisfied. Post-v1 updates on `main` (untagged, not part of `v1.0.0`) are **dark mode** (Section 11.1), implemented 29 December 2026, and the visible **Hub** branding (Section 11.2), implemented 2 January 2027; see [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** v1 scope frozen and released. Documentation and Milestones 0–6 are complete; **v1.0.0 was released on 29 December 2026** (tag `v1.0.0`, public repository, MIT license). All v1 acceptance criteria and release checklist items are satisfied. Post-v1 updates on `main` (untagged, not part of `v1.0.0`) are **dark mode** (Section 11.1), implemented 29 December 2026, the visible **Hub** branding (Section 11.2), implemented 2 January 2027, and the **visual refresh** (Section 11.3), implemented 2 January 2027; see [docs/ROADMAP.md](docs/ROADMAP.md).
 >
 > This document is the source of truth for **what** v1 includes and records approved post-v1 features separately. Detailed behavior lives in [docs/UX.md](docs/UX.md) and [docs/DATA_MODEL.md](docs/DATA_MODEL.md). Technical design lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -185,3 +185,16 @@ Post-v1 work is outside the frozen `v1.0.0` release and requires explicit user a
 - Do not change schema, services, data rules, dependencies, or the tagged `v1.0.0` release.
 
 **Acceptance:** Build succeeds and all 144 existing tests pass. A browser smoke check verifies the Hub navbar brand, dashboard heading and page titles, and both themes without errors. README screenshots are refreshed to show the Hub branding. Decision: [docs/DECISIONS.md](docs/DECISIONS.md) D-010.
+
+### 11.3 Visual refresh (approved and implemented 2 January 2027)
+
+**Goal:** Modernize the visual presentation with the approved **A — Clean & refined** direction while preserving every screen, control, behavior, and compatibility identifier.
+
+**Scope:**
+
+- Refresh the shared design tokens, typography, header, cards, status tiles, badges, priority pills, progress bars, forms, empty/loading/error states, delete confirmations, and reconnect/error UI using Bootstrap 5.3 color modes and minimal custom CSS.
+- Use a soft neutral canvas, crisp elevated cards, a restrained indigo accent, subtle semantic status tones, and a system-first font stack with no external font requests.
+- Keep all existing screens, section order, labels/button text, focus and quick-add behavior, accessibility, single-column structure, dark-mode mechanics (`theme.js`, `data-bs-theme`, `dev-project-tracker-theme`), and compatibility identifiers (`DevProjectTracker*`, repository URL, `App_Data/devtracker.db`, `--tracker-*`) unchanged.
+- Make no schema, service, business-rule, Blazor hosting, or JavaScript-framework changes; do not add dependencies or alter the `v1.0.0` tag/release. Post-v1 changes stay on `main`.
+
+**Acceptance:** Build succeeds with 0 warnings and all 144 existing tests pass. A browser walkthrough verifies light/dark themes (including OS preference, live changes, persistence, and blocked storage), seeded and fresh-database flows, empty/loading/not-found states, desktop and narrow responsive layouts without horizontal overflow, readable contrast in both themes, visible keyboard focus, reduced-motion behavior, and no console/page errors. README screenshots and docs are refreshed. Decision: [docs/DECISIONS.md](docs/DECISIONS.md) D-011.

@@ -1,6 +1,6 @@
 # UX Specification
 
-This document defines the required screens, content, ordering, and interactions for Hub v1, plus the approved post-v1 light/dark theme behavior in [Section 9](#9-theme-and-appearance-post-v1) and the Hub branding in [PROJECT.md Section 11.2](../PROJECT.md#112-hub-branding-approved-and-implemented-2-january-2027). Rules about status, progress, validation, and deletion are defined in [DATA_MODEL.md](DATA_MODEL.md) and are not repeated here except where they affect the UI.
+This document defines the required screens, content, ordering, and interactions for Hub v1, plus the approved post-v1 light/dark theme and visual-refresh behavior in [Section 9](#9-theme-and-appearance-post-v1) and the Hub branding in [PROJECT.md Section 11.2](../PROJECT.md#112-hub-branding-approved-and-implemented-2-january-2027). Rules about status, progress, validation, and deletion are defined in [DATA_MODEL.md](DATA_MODEL.md) and are not repeated here except where they affect the UI.
 
 ## 1. Principles
 
@@ -294,13 +294,25 @@ If the delete fails, show an error and keep the current data visible.
 - Every input has a visible or programmatically associated label. Validation messages are associated with their fields where practical.
 - All actions are keyboard reachable. Quick-add focus behavior in [Section 3.3](#33-quick-add-task-form) is required. The theme toggle has a visible focus indicator and an accessible name that states its action; its icons are hidden from assistive technology.
 - Status badges always include the status word; priority labels always include the priority word. Do not rely on color alone.
-- Text, controls, badges, alerts, validation messages, and focus indicators remain readable in both light and dark themes.
+- Text, controls, badges, alerts, validation messages, and focus indicators remain readable in both light and dark themes. Interactive elements show a visible focus indicator when focused by keyboard.
 - Use a simple, readable layout that works at typical desktop widths (the app is used from a desktop browser). A single-column layout at narrower widths is acceptable; a dedicated mobile design is not required.
-- Use Bootstrap components/classes and minimal custom CSS. Avoid low-contrast text and overly tiny controls.
+- Use Bootstrap components/classes and minimal custom CSS. Avoid low-contrast text and overly tiny controls. Under `prefers-reduced-motion`, hover lifts and key control transitions are disabled.
 
 ## 9. Theme and appearance (post-v1)
 
 Light and dark mode apply across both the dashboard and project pages, including navigation, forms, cards, badges, alerts, dialogs, and error states. This is browser-local appearance state; it does not change Hub data, rules, or stored records.
+
+**Visual design (post-v1)**
+
+- **Direction:** clean and refined — a soft neutral canvas with a subtle top glow, crisp elevated cards, a restrained indigo/blue accent, subtle semantic status tones, and comfortable spacing. Screen structure, section order, labels, and interactions are unchanged.
+- **Design tokens:** `wwwroot/app.css` defines light and dark `--tracker-*` tokens (canvas, surfaces, borders, text, accent, focus, semantic status tones, danger, shadows) and maps them into Bootstrap variables such as `--bs-body-bg`, `--bs-secondary-color`, `--bs-link-color`, `--bs-primary`, and form validation colors. Bootstrap theme-aware markup and the `--tracker-*` names remain in place.
+- **Typography:** system-first font stack (`"Ubuntu Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif`), with no external fonts or font requests. Page titles use a larger responsive scale; section/phase/form headings use compact weights and tighter letter spacing.
+- **Header and navigation:** a sticky, translucent theme-aware header contains the Hub brand mark (decorative indigo tile with an inline SVG), the Dashboard navigation pill with an active highlight, and the compact theme toggle.
+- **Dashboard:** page header with **New project**; left-aligned status count tiles with semantic left accent bars and soft tints; quick-add in an accented surface; Independent tasks panel; project cards with hover elevation, status badges with text plus a decorative dot, date row, and rounded progress bar.
+- **Project page:** back link, project header, three-column summary card for dates and progress (single column on narrow widths), phase cards, an unphased-tasks card, inline form panels, and styled empty states. NotFound, missing-project, and loading states use the same card/typography treatment with existing text.
+- **Badges and priority:** soft semantic pills with borders for statuses and task priorities; text always labels the state, and dots/bars are decorative.
+- **Motion:** subtle hover lift and transitions for cards/buttons/progress, disabled under `prefers-reduced-motion`.
+- **Theme-aware components:** status badges, progress bars, forms, validation, alerts, delete confirmations, the reconnect modal, and Blazor error UI use tokens/Bootstrap variables so both themes stay readable. Decorative inline SVG icons are `aria-hidden`.
 
 **Theme toggle**
 
@@ -319,9 +331,9 @@ Light and dark mode apply across both the dashboard and project pages, including
 
 **Implementation constraints**
 
-- Use Bootstrap 5.3 color modes (`data-bs-theme` on `<html>`) and its theme-aware CSS variables. Custom CSS colours are defined for both themes rather than hard-coded for light.
-- Use theme-aware Bootstrap classes such as `bg-body` and `bg-body-secondary` instead of `bg-white`, `bg-light`, or light-only text colours.
-- Dark mode may not introduce browser console/page errors or horizontal overflow at supported desktop widths.
+- Use Bootstrap 5.3 color modes (`data-bs-theme` on `<html>`) and its theme-aware CSS variables. Custom colours are defined as light/dark `--tracker-*` tokens and mapped into Bootstrap variables rather than hard-coded for light.
+- Use theme-aware component classes and Bootstrap variables/tokens instead of `bg-white`, `bg-light`, `text-dark`, or other light-only backgrounds or text colours.
+- Both themes must remain readable and free of browser console/page errors or horizontal overflow at supported desktop widths, including narrow single-column layouts.
 
 ## 10. Explicitly excluded interactions
 

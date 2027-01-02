@@ -2,7 +2,7 @@
 
 **A local, single-user dashboard for organizing development projects and the ad-hoc tasks around them — built end to end in C#.**
 
-> **Project status:** **v1.0.0 — released 29 December 2026.** All v1 milestones are complete. The app covers project, phase, and task management, effective-status counts and ordered project cards on the dashboard, quick-add task capture, the Independent tasks panel, and accurate delete confirmations and cascades. Post-v1 updates on `main` add **light/dark mode** and rename the visible product to **Hub** (internal identifiers unchanged); neither is part of the tagged `v1.0.0` release. See the [Roadmap](docs/ROADMAP.md) for release history and the post-v1 backlog.
+> **Project status:** **v1.0.0 — released 29 December 2026.** All v1 milestones are complete. The app covers project, phase, and task management, effective-status counts and ordered project cards on the dashboard, quick-add task capture, the Independent tasks panel, and accurate delete confirmations and cascades. Post-v1 updates on `main` add **light/dark mode**, rename the visible product to **Hub** (internal identifiers unchanged), and apply a **visual refresh** to both screens; none is part of the tagged `v1.0.0` release. See the [Roadmap](docs/ROADMAP.md) for release history and the post-v1 backlog.
 
 **Repository:** <https://github.com/dave0x1/dev-project-tracker>  
 **Release:** [v1.0.0](https://github.com/dave0x1/dev-project-tracker/releases/tag/v1.0.0)
@@ -30,8 +30,9 @@ It is also a learning project: a hands-on way to learn C#/.NET and Blazor, and t
 - **Safe deletes** — task, phase, and project deletes require confirmation and show the affected task/phase counts. Deleting a phase removes its tasks only; deleting a project removes its phases and owned tasks while independent tasks and other projects remain untouched.
 - **Local persistence** — everything is saved in a SQLite database on your machine; no accounts, telemetry, or external services.
 - **Light and dark mode (post-v1)** — switch themes from the navbar toggle. First use follows your system/browser preference; an explicit choice is saved in `localStorage` and restored without a light flash on load. The theme applies across both pages, forms, cards, badges, validation, and error/reconnect UI without changing project, phase, or task data.
+- **Refined interface (post-v1)** — a clean, theme-aware visual refresh with a soft neutral canvas, crisp cards, restrained indigo accents, subtle status tones, system-font typography, and a sticky header. All existing screens, labels, focus behavior, and single-column structure are preserved.
 
-The frozen v1 scope and acceptance criteria are in [PROJECT.md](PROJECT.md), with screen behavior (including dark mode) in [docs/UX.md](docs/UX.md) and rules in [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
+The frozen v1 scope and acceptance criteria are in [PROJECT.md](PROJECT.md), with screen behavior and appearance (including dark mode) in [docs/UX.md](docs/UX.md) and rules in [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
 
 ## Screenshots
 
@@ -58,7 +59,7 @@ Project header with dates and progress, followed by phases and unphased tasks:
 | Concern | Choice |
 |---|---|
 | Language / runtime | C# on .NET 10 LTS |
-| UI | Blazor Web App with Interactive Server rendering, Bootstrap 5.3 color modes (light/dark), minimal custom CSS |
+| UI | Blazor Web App with Interactive Server rendering, Bootstrap 5.3 color modes (light/dark), token-based custom CSS |
 | Data | EF Core 10 + SQLite with committed migrations |
 | Tests | xUnit — pure domain tests, SQLite-backed service tests, and form-model tests |
 | Hosting | Local only — runs with `dotnet run`, viewed in a desktop browser at localhost |
@@ -103,7 +104,7 @@ The test suite has 144 passing tests covering:
 - **Services (SQLite-backed):** project, phase, and task CRUD and validation; date rules; whitespace trimming and normalization; task placement invariants and project-change phase resets; quick-add defaults; independent tasks and task-list ordering; done toggling; progress updates through task mutations; summary/progress inclusion and exclusion; delete confirmation counts; cascade behavior; stale-record updates; case-insensitive project ordering; and the local-date helper.
 - **Form models:** defaults, edit copies, date-range validation, whitespace-only required fields, and task placement validation.
 
-Dark mode is browser-local client-side behavior, so it is verified by the fresh-database browser walkthrough described in [docs/ROADMAP.md](docs/ROADMAP.md#dark-mode-approved-and-completed-29-dec-2026) rather than xUnit tests.
+Dark mode and the visual refresh are browser-side presentation behavior, so they are verified by browser walkthroughs (described in [docs/ROADMAP.md](docs/ROADMAP.md#post-v1-features)) rather than xUnit tests.
 
 ### Development tools
 
@@ -181,7 +182,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full layout and layer r
 
 **In v1:** projects, phases, and tasks; dashboard with status counts and project cards; automatic Behind status; quick-add; independent tasks; SQLite persistence; automated tests; public repository with README and screenshots.
 
-**Post-v1 on `main`:** light/dark mode with a navbar toggle, OS-preference default, local persistence, and no flash on load; and the visible **Hub** product branding (internal identifiers and storage paths unchanged). Neither is in the tagged `v1.0.0` release yet.
+**Post-v1 on `main`:** light/dark mode with a navbar toggle, OS-preference default, local persistence, and no flash on load; the visible **Hub** product branding (internal identifiers and storage paths unchanged); and a token-based visual refresh across both screens. None of these is in the tagged `v1.0.0` release yet.
 
 **Not in v1:** accounts or multi-user support, cloud sync or hosting, Git integration, search/filtering, sort controls, drag-and-drop reordering, charts, reminders, task-overdue highlighting, import/export, mobile support, and themes beyond light/dark. See [PROJECT.md](PROJECT.md#out-of-scope-for-v1) and the post-v1 backlog in [docs/ROADMAP.md](docs/ROADMAP.md#post-v1-backlog).
 

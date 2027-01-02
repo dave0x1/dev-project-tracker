@@ -17,7 +17,8 @@ This is the working checklist for v1 and approved post-v1 work. Update checkboxe
 | v1 release | Released **29 Dec 2026** as `v1.0.0` (target Friday 15 Jan 2027) |
 | Post-v1 dark mode | **Complete** — 29 Dec 2026 on `main`; no new tag/release |
 | Post-v1 Hub branding | **Complete** — 2 Jan 2027 on `main`; no new tag/release |
-| Current milestone | **v1.0.0 released; post-v1 dark mode and Hub branding complete** — 2 Jan 2027 |
+| Post-v1 visual refresh | **Complete** — 2 Jan 2027 on `main`; no new tag/release |
+| Current milestone | **v1.0.0 released; post-v1 dark mode, Hub branding, and visual refresh complete** — 2 Jan 2027 |
 | Working end-to-end slice | Reached **29 Dec 2026** (due Sunday 10 Jan 2027) |
 | Contingency | Weekend 16–17 Jan 2027 |
 | Effort budget | 2–3 h/day; ~34–51 h available; ~33–49 h estimated |
@@ -160,6 +161,15 @@ Approved post-v1 work lands on `main` after the frozen `v1.0.0` tag unless a new
 - [x] Verify build, all 144 tests, and a browser smoke check for the Hub brand, page titles, both themes, and no browser errors; refresh all README screenshots
 
 **Result:** The visible product is now **Hub** across the navbar brand, dashboard heading, page titles, README, and docs. Internal compatibility names (`DevProjectTracker` solution/projects/namespaces, `dev-project-tracker` repository/theme key, `devtracker.db`, `--tracker-*` CSS variables) are unchanged, and no behavior, schema, dependencies, or release artifacts changed. `dotnet build` succeeded with 0 warnings, all 144 tests passed, and the fresh-database browser smoke check passed with no browser errors. README light/dark dashboard and project-page screenshots were regenerated with the Hub branding. No new tag or GitHub release was created; `v1.0.0` remains the released baseline.
+
+### Visual refresh (approved and completed 2 Jan 2027)
+
+- [x] Approve and implement the **A — Clean & refined** direction with token-based light/dark styling in `wwwroot/app.css`: system-first typography, sticky translucent header and nav pill, status tiles, soft status badges and priority pills, quick-add emphasis, elevated project cards and progress bars, project summary card, inline form panels, validation/alerts, empty/loading/not-found states, delete confirmations, and token-aligned reconnect modal and Blazor error UI
+- [x] Preserve every screen, section order, labels/button text, IDs, focus/quick-add behavior, dark-mode mechanics (`theme.js`, `data-bs-theme`, `dev-project-tracker-theme`), `--tracker-*` names, compatibility identifiers, accessibility, and single-column structure; add no dependencies, external fonts, schema, service, behavior, or JavaScript-framework changes
+- [x] Verify build (0 warnings), all 144 tests, and seeded plus fresh-database browser walkthroughs covering themes (OS default, live changes, persistence, blocked storage), contrast, keyboard focus, reduced motion, responsive widths without overflow, empty/loading/not-found states, existing CRUD/quick-add/delete flows, and no browser errors
+- [x] Refresh README screenshots and update README, PROJECT, UX, ARCHITECTURE, AGENTS, this roadmap, and decision D-011
+
+**Result:** Hub uses the approved clean, refined visual system built on light/dark `--tracker-*` design tokens mapped into Bootstrap variables, with a system-first font stack and no external fonts or new dependencies. All screens, labels, focus/quick-add behavior, theme mechanics, accessibility, and compatibility names are unchanged; services, schema, and business rules were not modified. `dotnet build` succeeded with 0 warnings and all 144 tests passed. A seeded-data Playwright walkthrough verified theme defaults/live OS changes/persistence/blocked storage, keyboard focus and toggle, quick-add validation/add/reset/focus, independent task edit/delete cancel/confirm, project page section and phase ordering, task toggle and **Show completed** progress updates, add/edit/delete forms and confirmations, sticky header, contrast in both themes, 4 pages × 2 themes × 5 viewport widths with no horizontal overflow, narrow form checks, and reduced-motion behavior. A fresh-database walkthrough verified all empty states, quick-add independence, project/phase/task creation, progress toggles, cascade deletes, and return to empty state in both themes. No browser console/page errors occurred. README screenshots were regenerated and documentation updated. No new tag or release was created; `v1.0.0` remains unchanged.
 
 ## Schedule notes and contingency
 
